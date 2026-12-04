@@ -30,5 +30,3 @@
 | `data/` | [`slides.js`](data/slides.js)（20 頁結構）、[`code-samples.js`](data/code-samples.js)（Steering 對照樣本）、[`corpus-data.js`](data/corpus-data.js)（H1 / H2 語料庫） |
 | `i18n/` | [`zh-TW.js`](i18n/zh-TW.js)（繁體中文文案與介面字典，可擴充新語系） |
 | `assets/` | `residual.svg`、`mistral_pca3d_debiased_L39.png`、`mistral_alignment_curves.png` |
-
-> **註**：本目錄自足運行，不依賴上層目錄檔案；講者口語逐字稿另整理於上層 [`../docs/SPEAKER_SCRIPT.md`](../docs/SPEAKER_SCRIPT.md)。

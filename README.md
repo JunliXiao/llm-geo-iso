@@ -2,6 +2,8 @@
 
 探討大型語言模型（LLM）跨程式語言表徵幾何同構性（Python 3.13 vs. Java 8）與 Activation Steering 的實驗資料、分析產物與互動式簡報庫。
 
+- **線上簡報（GitHub Pages）**：https://junlixiao.github.io/llm-geo-iso/presentation/index.html
+
 ## 目錄結構
 
 | 目錄 | 說明 |
