@@ -336,7 +336,18 @@
         badge: 'Thank You · Q & A',
         eyebrow: 'End of Lab Notes',
         title: '謝謝大家 · Q & A',
-        subtitle: '「共享匯流排上的路由、記憶、平行流形與疊加特徵 ...」'
+        repoLinks: [
+          {
+            label: '實驗程式',
+            name: 'JunliXiao/mech-interp-manifold',
+            url: 'https://github.com/JunliXiao/mech-interp-manifold'
+          },
+          {
+            label: '實驗結果分析、簡報',
+            name: 'JunliXiao/llm-geo-iso',
+            url: 'https://github.com/JunliXiao/llm-geo-iso'
+          }
+        ]
       }
     }
   };

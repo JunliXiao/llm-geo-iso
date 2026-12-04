@@ -433,6 +433,73 @@ ul.clean-list li::before {
   margin-bottom: 0.65rem;
 }
 
+.closing-repos {
+  margin-top: 1.05rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.repo-link-card {
+  display: flex;
+  align-items: center;
+  gap: 0.72rem;
+  padding: 0.72rem 0.9rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.repo-link-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-soft);
+}
+
+.repo-link-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--ink);
+}
+
+.repo-link-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 0.12rem;
+}
+
+.repo-link-label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--accent-ink);
+}
+
+.repo-link-name {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.repo-link-arrow {
+  margin-left: auto;
+  font-size: 0.85rem;
+  color: var(--muted);
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.repo-link-card:hover .repo-link-arrow {
+  color: var(--accent-ink);
+  transform: translate(1px, -1px);
+}
+
 .cover-meta {
   margin-top: 1.1rem;
   display: flex;
@@ -1356,6 +1423,11 @@ pre.code-block {
 
   .cover-card h1 {
     font-size: clamp(1.5rem, 6.2vw, 2.2rem);
+  }
+
+  .closing-repos {
+    grid-template-columns: 1fr;
+    gap: 0.55rem;
   }
 
   .slide.layout-side-modal {
