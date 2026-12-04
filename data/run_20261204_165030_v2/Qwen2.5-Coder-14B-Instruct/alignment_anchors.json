@@ -1,0 +1,13 @@
+{
+  "run_id": "run_20261204_165030_phaseB_v2",
+  "model": "Qwen2.5-Coder-14B-Instruct",
+  "num_layers": 48,
+  "d_model": 5120,
+  "crossover_layer": 21,
+  "crossover_rel_depth": 0.446809,
+  "has_crossover": false,
+  "peak_alignment_layer": 47,
+  "peak_alignment_rel_depth": 1.0,
+  "late_control_layer": 43,
+  "late_control_rel_depth": 0.914894
+}

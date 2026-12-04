@@ -1,0 +1,13 @@
+{
+  "run_id": "run_20261204_165030_phaseB_v2",
+  "model": "gemma-3-12b-it",
+  "num_layers": 48,
+  "d_model": 3840,
+  "crossover_layer": 15,
+  "crossover_rel_depth": 0.319149,
+  "has_crossover": false,
+  "peak_alignment_layer": 46,
+  "peak_alignment_rel_depth": 0.978723,
+  "late_control_layer": 43,
+  "late_control_rel_depth": 0.914894
+}

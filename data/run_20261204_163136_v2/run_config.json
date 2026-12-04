@@ -1,0 +1,27 @@
+{
+  "run_id": "run_20261204_163136_phaseA_v2",
+  "started_at": "2026-12-04T16:31:36",
+  "finished_at": "2026-12-04T16:42:26",
+  "hf_local_root": "/data/llm-models/hf",
+  "target_models": [
+    "Qwen3-4B-Instruct-2507",
+    "Llama-3.1-8B-Instruct"
+  ],
+  "parallel_topics_count": 12,
+  "debiased_topics_count": 12,
+  "steering_axis": "imperative_vs_functional",
+  "alphas": [
+    -0.4,
+    -0.2,
+    0.0,
+    0.2,
+    0.4
+  ],
+  "max_new_tokens": 160,
+  "batch_size": 8,
+  "dtype": "bfloat16",
+  "status_by_model": {
+    "Qwen3-4B-Instruct-2507": "success",
+    "Llama-3.1-8B-Instruct": "success"
+  }
+}

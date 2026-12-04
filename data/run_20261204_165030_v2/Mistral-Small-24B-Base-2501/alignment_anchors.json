@@ -1,0 +1,13 @@
+{
+  "run_id": "run_20261204_165030_phaseB_v2",
+  "model": "Mistral-Small-24B-Base-2501",
+  "num_layers": 40,
+  "d_model": 5120,
+  "crossover_layer": 20,
+  "crossover_rel_depth": 0.512821,
+  "has_crossover": false,
+  "peak_alignment_layer": 39,
+  "peak_alignment_rel_depth": 1.0,
+  "late_control_layer": 36,
+  "late_control_rel_depth": 0.923077
+}

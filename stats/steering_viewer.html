@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Steering Results Viewer</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-alt: #fafbfc;
+      --border: #e2e6ec;
+      --text: #1e2430;
+      --muted: #647084;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --ok-bg: #ecfdf5;
+      --ok-text: #047857;
+      --ok-border: #a7f3d0;
+      --err-bg: #fef2f2;
+      --err-text: #b91c1c;
+      --err-border: #fecaca;
+      --warn-bg: #fffbeb;
+      --warn-border: #f59e0b;
+      --radius: 8px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .app {
+      display: flex;
+      min-height: 100vh;
+      width: 100%;
+    }
+
+    .sidebar {
+      width: 280px;
+      flex: 0 0 280px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+
+    .sidebar-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin: 0;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .count-badge {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .field select,
+    .field input[type="text"] {
+      width: 100%;
+      padding: 6px 9px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .field select:focus,
+    .field input[type="text"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+    }
+
+    .btn {
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      background: var(--bg);
+    }
+
+    .btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .file-label {
+      display: inline-block;
+      padding: 6px 8px;
+      border: 1px dashed var(--border);
+      border-radius: 6px;
+      text-align: center;
+      cursor: pointer;
+      color: var(--muted);
+      background: var(--bg);
+    }
+
+    .file-label:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    #jsonFileInput {
+      display: none;
+    }
+
+    .main {
+      flex: 1;
+      min-width: 0;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .stat-value {
+      font-size: 17px;
+      font-weight: 600;
+      margin-top: 2px;
+      color: var(--text);
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .table-wrap {
+      max-height: 360px;
+      overflow: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    tbody tr:last-child {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: #f8fafc;
+    }
+
+    tbody tr.selected {
+      background: var(--accent-soft);
+    }
+
+    tbody td {
+      padding: 7px 10px;
+      vertical-align: middle;
+    }
+
+    .cell-main {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .cell-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .num {
+      font-family: var(--mono);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .badge-ok {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border-color: var(--ok-border);
+    }
+
+    .badge-err {
+      background: var(--err-bg);
+      color: var(--err-text);
+      border-color: var(--err-border);
+    }
+
+    .badge-muted {
+      background: var(--bg);
+      color: var(--muted);
+      border-color: var(--border);
+      font-weight: 500;
+    }
+
+    .kw-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .kw-chip {
+      font-family: var(--mono);
+      font-size: 10px;
+      padding: 1px 5px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--text);
+    }
+
+    .inspector-header {
+      padding: 11px 14px;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .inspector-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .inspector-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .inspector-tools {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .inspector-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .compile-banner {
+      padding: 8px 11px;
+      border-radius: 6px;
+      font-size: 12px;
+      border: 1px solid var(--border);
+      white-space: pre-wrap;
+      font-family: var(--mono);
+      word-break: break-word;
+    }
+
+    .compile-banner.ok {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-text);
+    }
+
+    .compile-banner.err {
+      background: var(--err-bg);
+      border-color: var(--err-border);
+      color: var(--err-text);
+    }
+
+    .prompt-box {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .code-box-head {
+      padding: 6px 10px;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .compare-grid.single {
+      grid-template-columns: 1fr;
+    }
+
+    .code-box {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .code-lines {
+      margin: 0;
+      padding: 8px 0;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.5;
+      overflow-x: auto;
+      background: #ffffff;
+    }
+
+    .code-line {
+      display: flex;
+      padding: 0 10px;
+      white-space: pre;
+    }
+
+    .code-line.changed {
+      background: var(--warn-bg);
+      box-shadow: inset 3px 0 0 var(--warn-border);
+    }
+
+    .line-no {
+      user-select: none;
+      width: 30px;
+      flex: 0 0 30px;
+      text-align: right;
+      padding-right: 10px;
+      color: #9aa4b2;
+    }
+
+    .line-text {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .empty {
+      padding: 36px 20px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    @media (max-width: 980px) {
+      .app {
+        flex-direction: column;
+      }
+      .sidebar {
+        width: 100%;
+        flex: none;
+        height: auto;
+        position: static;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .summary-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .compare-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <h1 class="sidebar-title">
+        <span>Steering 篩選</span>
+        <span class="count-badge" id="resultCount">0 / 0</span>
+      </h1>
+
+      <div class="field">
+        <label for="filterModel">模型名稱</label>
+        <select id="filterModel"></select>
+      </div>
+
+      <div class="field">
+        <label for="filterAxis">Steering 軸向</label>
+        <select id="filterAxis"></select>
+      </div>
+
+      <div class="field">
+        <label for="filterBatchId">實驗批次 ID</label>
+        <select id="filterBatchId"></select>
+      </div>
+
+      <div class="field">
+        <label for="filterBatchTag">實驗批次 TAG</label>
+        <select id="filterBatchTag"></select>
+      </div>
+
+      <div class="field">
+        <label for="filterPrompt">測試題目 (prompt_id)</label>
+        <select id="filterPrompt"></select>
+      </div>
+
+      <div class="field">
+        <label for="filterLayerRole">靶點層角色</label>
+        <select id="filterLayerRole"></select>
+      </div>
+
+      <div class="field">
+        <label for="filterAlpha">注入強度 (alpha)</label>
+        <select id="filterAlpha"></select>
+      </div>
+
+      <div class="field">
+        <label for="filterCompilable">編譯狀態</label>
+        <select id="filterCompilable">
+          <option value="">全部</option>
+          <option value="true">編譯成功</option>
+          <option value="false">編譯失敗</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="filterKeyword">關鍵字搜尋</label>
+        <input id="filterKeyword" type="text" placeholder="搜尋輸出程式碼 / 編譯訊息" />
+      </div>
+
+      <button type="button" class="btn" id="resetBtn">重設條件</button>
+
+      <div class="sidebar-footer">
+        <span id="dataSourceInfo">資料來源：載入中...</span>
+        <span style="font-size:11px;">提示：點選表格列可用 ↑ / ↓ 快速切換</span>
+        <label class="file-label" for="jsonFileInput">手動載入 steering_*.json</label>
+        <input id="jsonFileInput" type="file" accept=".json,application/json" />
+      </div>
+    </aside>
+
+    <main class="main">
+      <section class="summary-strip" id="summaryStrip">
+        <div class="stat-card">
+          <div class="stat-label">篩選筆數</div>
+          <div class="stat-value" id="statCount">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">編譯通過率</div>
+          <div class="stat-value" id="statCompileRate">-</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">平均 Score (code)</div>
+          <div class="stat-value" id="statAvgScore">-</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">平均 Unique APIs</div>
+          <div class="stat-value" id="statAvgApis">-</div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="table-wrap" id="tableWrap">
+          <table>
+            <thead>
+              <tr>
+                <th>模型 / 批次</th>
+                <th>題目 (prompt_id)</th>
+                <th class="num">α</th>
+                <th>靶點層</th>
+                <th class="num">Score (code/raw)</th>
+                <th class="num">APIs</th>
+                <th class="num">Loops</th>
+                <th>編譯</th>
+                <th class="num">Tokens</th>
+                <th>命中關鍵字</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel" id="inspectorPanel">
+        <div class="empty">請從上方表格點選任一筆結果以檢視 steer 後的生成輸出</div>
+      </section>
+    </main>
+  </div>
+
+  <script src="steering_data.js"></script>
+  <script>
+    (() => {
+      const state = {
+        allRecords: [],
+        filteredRecords: [],
+        prompts: {},
+        baselineMap: new Map(),
+        selectedKey: null,
+        compareBaseline: true,
+        showPrompt: false,
+        showRawOutput: false,
+        filters: {
+          model: "",
+          axis: "",
+          batchId: "",
+          batchTag: "",
+          prompt: "",
+          layerRole: "",
+          alpha: "",
+          compilable: "",
+          keyword: ""
+        }
+      };
+
+      const el = {
+        filterModel: document.getElementById("filterModel"),
+        filterAxis: document.getElementById("filterAxis"),
+        filterBatchId: document.getElementById("filterBatchId"),
+        filterBatchTag: document.getElementById("filterBatchTag"),
+        filterPrompt: document.getElementById("filterPrompt"),
+        filterLayerRole: document.getElementById("filterLayerRole"),
+        filterAlpha: document.getElementById("filterAlpha"),
+        filterCompilable: document.getElementById("filterCompilable"),
+        filterKeyword: document.getElementById("filterKeyword"),
+        resetBtn: document.getElementById("resetBtn"),
+        resultCount: document.getElementById("resultCount"),
+        dataSourceInfo: document.getElementById("dataSourceInfo"),
+        jsonFileInput: document.getElementById("jsonFileInput"),
+        statCount: document.getElementById("statCount"),
+        statCompileRate: document.getElementById("statCompileRate"),
+        statAvgScore: document.getElementById("statAvgScore"),
+        statAvgApis: document.getElementById("statAvgApis"),
+        tableBody: document.getElementById("tableBody"),
+        inspectorPanel: document.getElementById("inspectorPanel")
+      };
+
+      function recordKey(r) {
+        return [
+          r.model_name,
+          r.axis_name,
+          r.run_batch_folder,
+          r.prompt_id,
+          String(r.steer_layer),
+          r.target_layer_role,
+          String(r.alpha)
+        ].join("||");
+      }
+
+      function baselineGroupKey(r) {
+        return [
+          r.model_name,
+          r.axis_name,
+          r.run_batch_folder,
+          r.prompt_id,
+          String(r.steer_layer),
+          r.target_layer_role
+        ].join("||");
+      }
+
+      function normalizeRecord(raw) {
+        const kwEntries = [];
+        for (const [k, v] of Object.entries(raw)) {
+          if (k.startsWith("kw:") && Number(v) > 0) {
+            kwEntries.push([k.slice(3), Number(v)]);
+          }
+        }
+        return {
+          model_name: raw.model_name || raw.model || "",
+          axis_name: raw.axis_name || "",
+          run_batch_id: raw.run_batch_id || raw.run_id || "",
+          run_batch_tag: raw.run_batch_tag ?? "",
+          run_batch_folder: raw.run_batch_folder || raw.run_id || "",
+          target_layer_role: raw.target_layer_role ?? "",
+          steer_layer: raw.steer_layer ?? "",
+          num_layers: raw.num_layers ?? "",
+          rel_depth: raw.rel_depth ?? "",
+          prompt_id: raw.prompt_id || "",
+          alpha: Number(raw.alpha ?? 0),
+          functional_score_raw: Number(raw.functional_score_raw ?? 0),
+          functional_score_code_only: Number(raw.functional_score_code_only ?? 0),
+          unique_functional_apis: Number(raw.unique_functional_apis ?? 0),
+          imperative_loop_count: raw.imperative_loop_count !== undefined && raw.imperative_loop_count !== null
+            ? Number(raw.imperative_loop_count)
+            : null,
+          compilable: Boolean(raw.compilable),
+          has_class_artifact: Boolean(raw.has_class_artifact),
+          generated_tokens: Number(raw.generated_tokens ?? 0),
+          is_truncated: Boolean(raw.is_truncated),
+          compile_message: raw.compile_message ?? "",
+          generated_text: raw.generated_text ?? "",
+          raw_generated_text: raw.raw_generated_text ?? "",
+          kwEntries
+        };
+      }
+
+      function loadRecords(rawList, promptsMap, sourceLabel) {
+        state.allRecords = rawList.map(normalizeRecord);
+        state.prompts = promptsMap || {};
+        state.baselineMap = new Map();
+        for (const r of state.allRecords) {
+          if (r.alpha === 0) {
+            state.baselineMap.set(baselineGroupKey(r), r);
+          }
+        }
+        el.dataSourceInfo.textContent = `資料來源：${sourceLabel} (${state.allRecords.length} 筆)`;
+        renderAll();
+      }
+
+      function matchesFilters(r, omitKey = null) {
+        const f = state.filters;
+        if (omitKey !== "model" && f.model && r.model_name !== f.model) return false;
+        if (omitKey !== "axis" && f.axis && r.axis_name !== f.axis) return false;
+        if (omitKey !== "batchId" && f.batchId && r.run_batch_id !== f.batchId) return false;
+        if (omitKey !== "batchTag" && f.batchTag !== "") {
+          if (f.batchTag === "__EMPTY__") {
+            if (r.run_batch_tag !== "") return false;
+          } else if (r.run_batch_tag !== f.batchTag) {
+            return false;
+          }
+        }
+        if (omitKey !== "prompt" && f.prompt && r.prompt_id !== f.prompt) return false;
+        if (omitKey !== "layerRole" && f.layerRole !== "") {
+          if (f.layerRole === "__EMPTY__") {
+            if (r.target_layer_role !== "") return false;
+          } else if (r.target_layer_role !== f.layerRole) {
+            return false;
+          }
+        }
+        if (omitKey !== "alpha" && f.alpha !== "" && String(r.alpha) !== f.alpha) return false;
+        if (omitKey !== "compilable" && f.compilable !== "" && String(r.compilable) !== f.compilable) return false;
+        if (f.keyword) {
+          const kw = f.keyword.toLowerCase();
+          const haystack = [
+            r.model_name,
+            r.prompt_id,
+            r.run_batch_folder,
+            r.compile_message,
+            r.generated_text
+          ].join("\n").toLowerCase();
+          if (!haystack.includes(kw)) return false;
+        }
+        return true;
+      }
+
+      function populateSelect(selectEl, omitKey, getValue, formatLabel, currentValue, numericSort = false) {
+        const allValues = new Set();
+        const countMap = new Map();
+        for (const r of state.allRecords) {
+          allValues.add(getValue(r));
+        }
+        for (const r of state.allRecords) {
+          if (matchesFilters(r, omitKey)) {
+            const val = getValue(r);
+            countMap.set(val, (countMap.get(val) || 0) + 1);
+          }
+        }
+        const totalMatching = Array.from(countMap.values()).reduce((a, b) => a + b, 0);
+        const sorted = Array.from(allValues).sort((a, b) =>
+          numericSort ? Number(a) - Number(b) : a.localeCompare(b)
+        );
+
+        selectEl.innerHTML = "";
+        const allOpt = document.createElement("option");
+        allOpt.value = "";
+        allOpt.textContent = `全部 (${totalMatching})`;
+        selectEl.appendChild(allOpt);
+
+        for (const val of sorted) {
+          const count = countMap.get(val) || 0;
+          const opt = document.createElement("option");
+          opt.value = val;
+          opt.textContent = `${formatLabel(val)} (${count})`;
+          if (count === 0 && val !== currentValue) {
+            opt.disabled = true;
+          }
+          selectEl.appendChild(opt);
+        }
+        selectEl.value = currentValue;
+      }
+
+      function renderControls() {
+        populateSelect(el.filterModel, "model", (r) => r.model_name, (v) => v, state.filters.model);
+        populateSelect(el.filterAxis, "axis", (r) => r.axis_name, (v) => v, state.filters.axis);
+        populateSelect(el.filterBatchId, "batchId", (r) => r.run_batch_id, (v) => v, state.filters.batchId);
+        populateSelect(
+          el.filterBatchTag,
+          "batchTag",
+          (r) => (r.run_batch_tag === "" ? "__EMPTY__" : r.run_batch_tag),
+          (v) => (v === "__EMPTY__" ? "(無 tag)" : v),
+          state.filters.batchTag
+        );
+        populateSelect(el.filterPrompt, "prompt", (r) => r.prompt_id, (v) => v, state.filters.prompt);
+        populateSelect(
+          el.filterLayerRole,
+          "layerRole",
+          (r) => (r.target_layer_role === "" ? "__EMPTY__" : r.target_layer_role),
+          (v) => (v === "__EMPTY__" ? "(v1 預設層)" : v),
+          state.filters.layerRole
+        );
+        populateSelect(el.filterAlpha, "alpha", (r) => String(r.alpha), (v) => `α = ${v}`, state.filters.alpha, true);
+        el.filterCompilable.value = state.filters.compilable;
+      }
+
+      function renderSummary() {
+        const list = state.filteredRecords;
+        el.resultCount.textContent = `${list.length} / ${state.allRecords.length}`;
+        el.statCount.textContent = String(list.length);
+
+        if (list.length === 0) {
+          el.statCompileRate.textContent = "-";
+          el.statAvgScore.textContent = "-";
+          el.statAvgApis.textContent = "-";
+          return;
+        }
+
+        const compiled = list.filter((r) => r.compilable).length;
+        const avgScore = list.reduce((s, r) => s + r.functional_score_code_only, 0) / list.length;
+        const avgApis = list.reduce((s, r) => s + r.unique_functional_apis, 0) / list.length;
+
+        el.statCompileRate.textContent = `${((compiled / list.length) * 100).toFixed(1)}% (${compiled}/${list.length})`;
+        el.statAvgScore.textContent = avgScore.toFixed(2);
+        el.statAvgApis.textContent = avgApis.toFixed(2);
+      }
+
+      function renderTable() {
+        el.tableBody.innerHTML = "";
+        if (state.filteredRecords.length === 0) {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `<td colspan="10" class="empty">目前沒有符合條件的 Steering 結果</td>`;
+          el.tableBody.appendChild(tr);
+          state.selectedKey = null;
+          renderInspector();
+          return;
+        }
+
+        const hasSelected = state.filteredRecords.some((r) => recordKey(r) === state.selectedKey);
+        if (!hasSelected) {
+          state.selectedKey = recordKey(state.filteredRecords[0]);
+        }
+
+        const frag = document.createDocumentFragment();
+        state.filteredRecords.forEach((r) => {
+          const key = recordKey(r);
+          const tr = document.createElement("tr");
+          if (key === state.selectedKey) {
+            tr.classList.add("selected");
+          }
+          tr.dataset.key = key;
+          tr.addEventListener("click", () => {
+            state.selectedKey = key;
+            highlightSelectedRow();
+            renderInspector();
+          });
+
+          const kwHtml = r.kwEntries.length > 0
+            ? `<div class="kw-list">${r.kwEntries.map(([k, v]) => `<span class="kw-chip">${escapeHtml(k)}×${v}</span>`).join("")}</div>`
+            : `<span class="cell-sub">-</span>`;
+
+          const compileBadge = r.compilable
+            ? `<span class="badge badge-ok">OK</span>`
+            : `<span class="badge badge-err">FAIL</span>`;
+
+          const truncTag = r.is_truncated ? ` <span class="badge badge-muted">截斷</span>` : "";
+          const roleTag = r.target_layer_role ? `<div class="cell-sub">${escapeHtml(r.target_layer_role)}</div>` : "";
+          const loopsText = r.imperative_loop_count !== null ? String(r.imperative_loop_count) : "-";
+
+          tr.innerHTML = `
+            <td>
+              <div class="cell-main">${escapeHtml(r.model_name)}</div>
+              <div class="cell-sub">${escapeHtml(r.run_batch_id)}${r.run_batch_tag ? ` · ${escapeHtml(r.run_batch_tag)}` : ""}</div>
+            </td>
+            <td>${escapeHtml(r.prompt_id)}</td>
+            <td class="num">${r.alpha}</td>
+            <td>
+              <div class="cell-main">L${escapeHtml(String(r.steer_layer))}</div>
+              ${roleTag}
+            </td>
+            <td class="num">${r.functional_score_code_only} / ${r.functional_score_raw}</td>
+            <td class="num">${r.unique_functional_apis}</td>
+            <td class="num">${loopsText}</td>
+            <td>${compileBadge}</td>
+            <td class="num">${r.generated_tokens}${truncTag}</td>
+            <td>${kwHtml}</td>
+          `;
+          frag.appendChild(tr);
+        });
+
+        el.tableBody.appendChild(frag);
+        renderInspector();
+      }
+
+      function highlightSelectedRow() {
+        el.tableBody.querySelectorAll("tr").forEach((tr) => {
+          tr.classList.toggle("selected", tr.dataset.key === state.selectedKey);
+        });
+      }
+
+      function renderCodeLines(text, baselineText = null) {
+        const lines = String(text || "").split("\n");
+        const baseLines = baselineText !== null ? String(baselineText).split("\n") : null;
+        return lines.map((line, i) => {
+          const changed = baseLines !== null && (i >= baseLines.length || line !== baseLines[i]);
+          return `<div class="code-line${changed ? " changed" : ""}"><span class="line-no">${i + 1}</span><span class="line-text">${escapeHtml(line)}</span></div>`;
+        }).join("");
+      }
+
+      function renderInspector() {
+        const selected = state.filteredRecords.find((r) => recordKey(r) === state.selectedKey);
+        if (!selected) {
+          el.inspectorPanel.innerHTML = `<div class="empty">請從上方表格點選任一筆結果以檢視 steer 後的生成輸出</div>`;
+          return;
+        }
+
+        const baseline = state.baselineMap.get(baselineGroupKey(selected)) || null;
+        const canCompare = baseline && selected.alpha !== 0;
+        const useCompare = canCompare && state.compareBaseline;
+
+        const promptKey = `${selected.axis_name}/${selected.prompt_id}`;
+        const promptCode = state.prompts[promptKey] || "";
+
+        const compareBtnHtml = canCompare
+          ? `<button type="button" class="btn${state.compareBaseline ? " active" : ""}" id="toggleCompareBtn">並排對照 α = 0.0</button>`
+          : "";
+
+        const promptBtnHtml = promptCode
+          ? `<button type="button" class="btn${state.showPrompt ? " active" : ""}" id="togglePromptBtn">原始 Prompt</button>`
+          : "";
+
+        const hasRawText = Boolean(selected.raw_generated_text);
+        const rawBtnHtml = hasRawText
+          ? `<button type="button" class="btn${state.showRawOutput ? " active" : ""}" id="toggleRawBtn">未切斷原文</button>`
+          : "";
+
+        const promptSectionHtml = (promptCode && state.showPrompt)
+          ? `<div class="prompt-box">
+               <div class="code-box-head">
+                 <span>原始輸入 Prompt (${escapeHtml(promptKey)}.java)</span>
+               </div>
+               <div class="code-lines">${renderCodeLines(promptCode)}</div>
+             </div>`
+          : "";
+
+        const compileClass = selected.compilable ? "ok" : "err";
+        const compileLabel = selected.compilable ? "編譯成功" : "編譯失敗";
+        const compileDetail = selected.compile_message ? `：${selected.compile_message}` : "";
+
+        const selectedText = (state.showRawOutput && hasRawText) ? selected.raw_generated_text : selected.generated_text;
+        const baselineText = baseline
+          ? ((state.showRawOutput && baseline.raw_generated_text) ? baseline.raw_generated_text : baseline.generated_text)
+          : "";
+        const textModeLabel = (state.showRawOutput && hasRawText) ? "未切斷原文" : "切斷後程式碼";
+
+        let codeHtml = "";
+        if (useCompare) {
+          const baseIdentical = baselineText === selectedText;
+          const diffHint = baseIdentical ? "與 α = 0.0 輸出完全相同" : "黃底為與 α = 0.0 不同之行";
+          const baseLoops = baseline.imperative_loop_count !== null ? ` · Loops ${baseline.imperative_loop_count}` : "";
+          codeHtml = `
+            <div class="compare-grid">
+              <div class="code-box">
+                <div class="code-box-head">
+                  <span>Baseline (α = 0.0 · ${textModeLabel})</span>
+                  <span>Score ${baseline.functional_score_code_only} · APIs ${baseline.unique_functional_apis}${baseLoops} · ${baseline.compilable ? "OK" : "FAIL"}</span>
+                </div>
+                <div class="code-lines">${renderCodeLines(baselineText)}</div>
+              </div>
+              <div class="code-box">
+                <div class="code-box-head">
+                  <span>Steered (α = ${selected.alpha} · ${textModeLabel})</span>
+                  <span>${diffHint}</span>
+                </div>
+                <div class="code-lines">${renderCodeLines(selectedText, baselineText)}</div>
+              </div>
+            </div>
+          `;
+        } else {
+          const selLoops = selected.imperative_loop_count !== null ? ` · Loops ${selected.imperative_loop_count}` : "";
+          codeHtml = `
+            <div class="compare-grid single">
+              <div class="code-box">
+                <div class="code-box-head">
+                  <span>生成輸出 (α = ${selected.alpha} · ${textModeLabel})</span>
+                  <span>Score ${selected.functional_score_code_only} (raw ${selected.functional_score_raw}) · APIs ${selected.unique_functional_apis}${selLoops} · Tokens ${selected.generated_tokens}</span>
+                </div>
+                <div class="code-lines">${renderCodeLines(selectedText)}</div>
+              </div>
+            </div>
+          `;
+        }
+
+        const roleInfo = selected.target_layer_role ? ` (${selected.target_layer_role})` : "";
+
+        el.inspectorPanel.innerHTML = `
+          <div class="inspector-header">
+            <div>
+              <div class="inspector-title">${escapeHtml(selected.model_name)} · ${escapeHtml(selected.prompt_id)} · α = ${selected.alpha}</div>
+              <div class="inspector-sub">Axis: ${escapeHtml(selected.axis_name)} · Layer: L${escapeHtml(String(selected.steer_layer))}${escapeHtml(roleInfo)} / ${escapeHtml(String(selected.num_layers))} · Batch: ${escapeHtml(selected.run_batch_folder)}</div>
+            </div>
+            <div class="inspector-tools">
+              ${compareBtnHtml}
+              ${rawBtnHtml}
+              ${promptBtnHtml}
+            </div>
+          </div>
+          <div class="inspector-body">
+            <div class="compile-banner ${compileClass}">${escapeHtml(compileLabel + compileDetail)}</div>
+            ${promptSectionHtml}
+            ${codeHtml}
+          </div>
+        `;
+
+        const toggleCompareBtn = document.getElementById("toggleCompareBtn");
+        if (toggleCompareBtn) {
+          toggleCompareBtn.addEventListener("click", () => {
+            state.compareBaseline = !state.compareBaseline;
+            renderInspector();
+          });
+        }
+        const toggleRawBtn = document.getElementById("toggleRawBtn");
+        if (toggleRawBtn) {
+          toggleRawBtn.addEventListener("click", () => {
+            state.showRawOutput = !state.showRawOutput;
+            renderInspector();
+          });
+        }
+        const togglePromptBtn = document.getElementById("togglePromptBtn");
+        if (togglePromptBtn) {
+          togglePromptBtn.addEventListener("click", () => {
+            state.showPrompt = !state.showPrompt;
+            renderInspector();
+          });
+        }
+      }
+
+      function renderAll() {
+        state.filteredRecords = state.allRecords.filter((r) => matchesFilters(r));
+        renderControls();
+        renderSummary();
+        renderTable();
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      el.filterModel.addEventListener("change", (e) => { state.filters.model = e.target.value; renderAll(); });
+      el.filterAxis.addEventListener("change", (e) => { state.filters.axis = e.target.value; renderAll(); });
+      el.filterBatchId.addEventListener("change", (e) => { state.filters.batchId = e.target.value; renderAll(); });
+      el.filterBatchTag.addEventListener("change", (e) => { state.filters.batchTag = e.target.value; renderAll(); });
+      el.filterPrompt.addEventListener("change", (e) => { state.filters.prompt = e.target.value; renderAll(); });
+      el.filterLayerRole.addEventListener("change", (e) => { state.filters.layerRole = e.target.value; renderAll(); });
+      el.filterAlpha.addEventListener("change", (e) => { state.filters.alpha = e.target.value; renderAll(); });
+      el.filterCompilable.addEventListener("change", (e) => { state.filters.compilable = e.target.value; renderAll(); });
+      el.filterKeyword.addEventListener("input", (e) => { state.filters.keyword = e.target.value.trim(); renderAll(); });
+
+      el.resetBtn.addEventListener("click", () => {
+        state.filters = { model: "", axis: "", batchId: "", batchTag: "", prompt: "", layerRole: "", alpha: "", compilable: "", keyword: "" };
+        el.filterKeyword.value = "";
+        renderAll();
+      });
+
+      el.jsonFileInput.addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || "[]"));
+            const records = Array.isArray(parsed) ? parsed : (parsed.records || []);
+            const prompts = Array.isArray(parsed) ? state.prompts : (parsed.prompts || state.prompts);
+            loadRecords(records, prompts, file.name);
+          } catch (err) {
+            alert("JSON 解析失敗：" + err.message);
+          }
+        };
+        reader.readAsText(file, "UTF-8");
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)) return;
+        if (state.filteredRecords.length === 0) return;
+        if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+
+        e.preventDefault();
+        const idx = state.filteredRecords.findIndex((r) => recordKey(r) === state.selectedKey);
+        const nextIdx = e.key === "ArrowDown"
+          ? Math.min(state.filteredRecords.length - 1, idx + 1)
+          : Math.max(0, idx - 1);
+        state.selectedKey = recordKey(state.filteredRecords[nextIdx]);
+        highlightSelectedRow();
+        renderInspector();
+        const activeRow = el.tableBody.querySelector("tr.selected");
+        if (activeRow) {
+          activeRow.scrollIntoView({ block: "nearest" });
+        }
+      });
+
+      if (window.STEERING_DATA && Array.isArray(window.STEERING_DATA.records)) {
+        loadRecords(window.STEERING_DATA.records, window.STEERING_DATA.prompts || {}, "steering_data.js");
+      } else {
+        el.dataSourceInfo.textContent = "尚未偵測到 steering_data.js（請先執行 SyncSteeringStats.java）";
+        renderAll();
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+{
+  "run_id": "run_20261204_142634",
+  "started_at": "2026-12-04T14:26:34",
+  "finished_at": "2026-12-04T14:41:46",
+  "hf_local_root": "/data/llm-models/hf",
+  "target_models": [
+    "Qwen2.5-Coder-3B",
+    "Qwen2.5-Coder-3B-Instruct",
+    "Qwen2.5-Coder-7B",
+    "Qwen2.5-Coder-7B-Instruct",
+    "Qwen2.5-Coder-14B",
+    "Qwen2.5-Coder-14B-Instruct"
+  ],
+  "parallel_topics_count": 12,
+  "debiased_topics_count": 12,
+  "steering_axis": "imperative_vs_functional",
+  "alphas": [
+    0.0,
+    0.05,
+    0.1,
+    0.15,
+    0.25,
+    0.4
+  ],
+  "max_new_tokens": 160,
+  "batch_size": 8,
+  "dtype": "bfloat16",
+  "status_by_model": {
+    "Qwen2.5-Coder-3B": "success",
+    "Qwen2.5-Coder-3B-Instruct": "success",
+    "Qwen2.5-Coder-7B": "failed",
+    "Qwen2.5-Coder-7B-Instruct": "success",
+    "Qwen2.5-Coder-14B": "success",
+    "Qwen2.5-Coder-14B-Instruct": "success"
+  }
+}

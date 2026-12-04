@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "/home/frank_hsiao/projects/MechInt-research/mech-interp-manifold/src/pipeline.py", line 1307, in run_batch_experiments
+    run_single_model_pipeline(
+  File "/home/frank_hsiao/projects/MechInt-research/mech-interp-manifold/src/pipeline.py", line 1017, in run_single_model_pipeline
+    layers = resolve_transformer_layers(model)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/frank_hsiao/projects/MechInt-research/mech-interp-manifold/src/hooks.py", line 78, in resolve_transformer_layers
+    raise AttributeError(
+AttributeError: 無法解析 Transformer 層級結構。
+頂層模組：['model', 'lm_head']
+請確認模型架構並更新 resolve_transformer_layers()。

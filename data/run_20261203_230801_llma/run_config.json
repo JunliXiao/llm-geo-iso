@@ -1,0 +1,32 @@
+{
+  "run_id": "run_20261203_230801",
+  "started_at": "2026-12-03T23:08:01",
+  "finished_at": "2026-12-03T23:15:36",
+  "hf_local_root": "/data/llm-models/hf",
+  "target_models": [
+    "Llama-3.2-3B",
+    "Llama-3.2-3B-Instruct",
+    "Llama-3.1-8B",
+    "Llama-3.1-8B-Instruct"
+  ],
+  "parallel_topics_count": 12,
+  "debiased_topics_count": 12,
+  "steering_axis": "imperative_vs_functional",
+  "alphas": [
+    0.0,
+    0.05,
+    0.1,
+    0.15,
+    0.25,
+    0.4
+  ],
+  "max_new_tokens": 160,
+  "batch_size": 8,
+  "dtype": "bfloat16",
+  "status_by_model": {
+    "Llama-3.2-3B": "success",
+    "Llama-3.2-3B-Instruct": "success",
+    "Llama-3.1-8B": "success",
+    "Llama-3.1-8B-Instruct": "success"
+  }
+}

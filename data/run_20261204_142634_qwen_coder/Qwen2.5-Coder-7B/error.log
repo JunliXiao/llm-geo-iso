@@ -1,0 +1,19 @@
+Traceback (most recent call last):
+  File "/home/frank_hsiao/projects/MechInt-research/mech-interp-manifold/src/pipeline.py", line 1310, in run_batch_experiments
+    run_single_model_pipeline(
+  File "/home/frank_hsiao/projects/MechInt-research/mech-interp-manifold/src/pipeline.py", line 1016, in run_single_model_pipeline
+    tokenizer, model = load_model_and_tokenizer(model_path, model_name, config)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/frank_hsiao/projects/MechInt-research/mech-interp-manifold/src/pipeline.py", line 264, in load_model_and_tokenizer
+    model = AutoModelForCausalLM.from_pretrained(str(model_path), **load_kwargs).to(config.device).eval()
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/frank_hsiao/.conda/envs/llm-tools/lib/python3.12/site-packages/transformers/models/auto/auto_factory.py", line 411, in from_pretrained
+    return model_class.from_pretrained(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/frank_hsiao/.conda/envs/llm-tools/lib/python3.12/site-packages/transformers/modeling_utils.py", line 4338, in from_pretrained
+    loading_info, disk_offload_index = cls._load_pretrained_model(model, state_dict, checkpoint_files, load_config)
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/frank_hsiao/.conda/envs/llm-tools/lib/python3.12/site-packages/transformers/modeling_utils.py", line 4469, in _load_pretrained_model
+    file_pointer = safe_open(file, framework="pt", device=device, backend=backend)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: No such file or directory: /data/llm-models/hf/Qwen2.5-Coder-7B/model-00001-of-00004.safetensors

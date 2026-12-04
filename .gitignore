@@ -1,0 +1,17 @@
+# Local nested git repo inside presentation/ (local-only version control)
+presentation/.git/
+
+# Private notes & drafts shared only locally
+docs/private/
+
+# Raw experiment batches are manually updated and tracked for now;
+# uncomment below if data/ grows too large for git history:
+# data/
+
+# OS / Editor artifacts
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~

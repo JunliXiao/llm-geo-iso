@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>走進黑箱：從幾何同構檢驗 LLM 如何思考程式碼</title>
+  <link rel="icon" type="image/svg+xml" href="assets/residual.svg" />
+
+  <!-- Optional web fonts (gracefully falls back to local CJK & monospace fonts offline) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+</head>
+<body data-canvas-mode="stage" data-zero-state="false">
+
+  <!-- Top 3px Progress Bar -->
+  <div class="progress-track">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+
+  <!-- Layer 0: Persistent 3D Residual Stream Stage -->
+  <canvas id="stageCanvas"></canvas>
+  <div class="lab-backdrop" aria-hidden="true"></div>
+
+  <!-- Slide 0 Standby Header (Only visible in Ctrl+0 Zero State) -->
+  <header class="standby-header" id="standbyHeader" aria-hidden="true">
+    <img src="assets/residual.svg" alt="Residual Stream Emblem" class="brand-mark" />
+    <span class="mono standby-label" id="standbyLabel">Mechanistic Interpretability · Empirical Lab Notes</span>
+  </header>
+
+  <!-- Layer 1.5: Dynamic SVG Leader Lines for Ch.3 Surgical Map -->
+  <svg class="annotation-svg-layer" id="annotationLayer" aria-hidden="true"></svg>
+
+  <!-- Layer 1: Slide Deck Container -->
+  <main class="deck" id="deck"></main>
+
+  <!-- Layer 2: Minimal Bottom HUD -->
+  <footer class="hud">
+    <div class="hud-left">
+      <span class="hud-chapter" id="hudChapter"></span>
+      <span class="hud-sep">·</span>
+      <span id="hudSlideId"></span>
+    </div>
+    <div class="hud-controls">
+      <span class="hud-badge" id="hudPauseBadge" style="display:none;"></span>
+      <span class="hud-badge accent" id="hudStepBadge" style="display:none;"></span>
+      <button type="button" class="hud-btn hud-icon-btn hud-nav-btn" id="prevBtn" aria-label="Previous">‹</button>
+      <span id="hudCounter">01 / 20</span>
+      <button type="button" class="hud-btn hud-icon-btn hud-nav-btn" id="nextBtn" aria-label="Next">›</button>
+      <button type="button" class="hud-btn hud-icon-btn" id="helpBtn" aria-label="Shortcuts">?</button>
+      <button type="button" class="hud-btn" id="langBtn">繁中</button>
+      <button type="button" class="hud-btn" id="fsBtn">全螢幕</button>
+    </div>
+  </footer>
+
+  <!-- Keyboard Shortcuts Modal (? key or ? button) -->
+  <div class="modal-backdrop" id="helpModal" role="dialog" aria-modal="true">
+    <div class="help-dialog" id="helpDialogContent"></div>
+  </div>
+
+  <!-- Full-Screen Chart & Diagram Lightbox -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true">
+    <img id="lightboxImg" src="" alt="" />
+    <div class="lightbox-svg-stage" id="lightboxSvgStage" style="display:none;"></div>
+    <div class="lightbox-caption" id="lightboxCaption"></div>
+  </div>
+
+  <!-- Data & i18n Dictionaries (Classic <script> tags for 100% file:// compatibility) -->
+  <script src="data/code-samples.js"></script>
+  <script src="data/corpus-data.js"></script>
+  <script src="data/slides.js"></script>
+  <script src="i18n/zh-TW.js"></script>
+
+  <!-- Core Presentation Engine -->
+  <script src="js/stage-canvas.js"></script>
+  <script src="js/svg-diagrams.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/deck-app.js"></script>
+</body>
+</html>

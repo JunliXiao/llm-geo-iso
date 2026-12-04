@@ -1,0 +1,13 @@
+{
+  "run_id": "run_20261204_163136_phaseA_v2",
+  "model": "Llama-3.1-8B-Instruct",
+  "num_layers": 32,
+  "d_model": 4096,
+  "crossover_layer": 17,
+  "crossover_rel_depth": 0.548387,
+  "has_crossover": false,
+  "peak_alignment_layer": 31,
+  "peak_alignment_rel_depth": 1.0,
+  "late_control_layer": 28,
+  "late_control_rel_depth": 0.903226
+}

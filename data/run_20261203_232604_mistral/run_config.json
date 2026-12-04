@@ -1,0 +1,32 @@
+{
+  "run_id": "run_20261203_232604",
+  "started_at": "2026-12-03T23:26:04",
+  "finished_at": "2026-12-03T23:48:18",
+  "hf_local_root": "/data/llm-models/hf",
+  "target_models": [
+    "Mistral-7B-v0.3",
+    "Mistral-7B-Instruct-v0.3",
+    "Mistral-Small-24B-Base-2501",
+    "Mistral-Small-24B-Instruct-2501"
+  ],
+  "parallel_topics_count": 12,
+  "debiased_topics_count": 12,
+  "steering_axis": "imperative_vs_functional",
+  "alphas": [
+    0.0,
+    0.05,
+    0.1,
+    0.15,
+    0.25,
+    0.4
+  ],
+  "max_new_tokens": 160,
+  "batch_size": 8,
+  "dtype": "bfloat16",
+  "status_by_model": {
+    "Mistral-7B-v0.3": "success",
+    "Mistral-7B-Instruct-v0.3": "success",
+    "Mistral-Small-24B-Base-2501": "success",
+    "Mistral-Small-24B-Instruct-2501": "success"
+  }
+}

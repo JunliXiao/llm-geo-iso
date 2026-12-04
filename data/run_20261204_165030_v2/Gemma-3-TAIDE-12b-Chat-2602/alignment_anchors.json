@@ -1,0 +1,13 @@
+{
+  "run_id": "run_20261204_165030_phaseB_v2",
+  "model": "Gemma-3-TAIDE-12b-Chat-2602",
+  "num_layers": 48,
+  "d_model": 3840,
+  "crossover_layer": 37,
+  "crossover_rel_depth": 0.787234,
+  "has_crossover": false,
+  "peak_alignment_layer": 37,
+  "peak_alignment_rel_depth": 0.787234,
+  "late_control_layer": 43,
+  "late_control_rel_depth": 0.914894
+}

@@ -1,0 +1,33 @@
+{
+  "run_id": "run_20261204_165030_phaseB_v2",
+  "started_at": "2026-12-04T16:50:30",
+  "finished_at": "2026-12-04T17:54:23",
+  "hf_local_root": "/data/llm-models/hf",
+  "target_models": [
+    "Mistral-Small-24B-Instruct-2501",
+    "Qwen2.5-Coder-14B-Instruct",
+    "gemma-3-12b-it",
+    "Gemma-3-TAIDE-12b-Chat-2602",
+    "Mistral-Small-24B-Base-2501"
+  ],
+  "parallel_topics_count": 12,
+  "debiased_topics_count": 12,
+  "steering_axis": "imperative_vs_functional",
+  "alphas": [
+    -0.4,
+    -0.2,
+    0.0,
+    0.2,
+    0.4
+  ],
+  "max_new_tokens": 160,
+  "batch_size": 8,
+  "dtype": "bfloat16",
+  "status_by_model": {
+    "Mistral-Small-24B-Instruct-2501": "success",
+    "Qwen2.5-Coder-14B-Instruct": "success",
+    "gemma-3-12b-it": "success",
+    "Gemma-3-TAIDE-12b-Chat-2602": "success",
+    "Mistral-Small-24B-Base-2501": "success"
+  }
+}

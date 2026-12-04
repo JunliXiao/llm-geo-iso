@@ -1,0 +1,13 @@
+{
+  "run_id": "run_20261204_163136_phaseA_v2",
+  "model": "Qwen3-4B-Instruct-2507",
+  "num_layers": 36,
+  "d_model": 2560,
+  "crossover_layer": 24,
+  "crossover_rel_depth": 0.685714,
+  "has_crossover": false,
+  "peak_alignment_layer": 35,
+  "peak_alignment_rel_depth": 1.0,
+  "late_control_layer": 32,
+  "late_control_rel_depth": 0.914286
+}

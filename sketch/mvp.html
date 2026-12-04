@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inside the Black Box — Mechanistic Interpretability</title>
+
+  <!-- Lightweight CDN: Inter Font & KaTeX (gracefully falls back offline) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <style>
+    :root {
+      /* Low-saturation, contemporary palette with restrained light-teal accent */
+      --bg: #F8FAFB;
+      --surface: #FFFFFF;
+      --ink: #1E293B;
+      --muted: #64748B;
+      --border: #E2E8F0;
+
+      --accent: #3A9D96;       /* Restrained light teal */
+      --accent-mid: #7BC4BE;   /* Softer teal for strokes/secondary highlights */
+      --accent-soft: #E8F5F4;  /* Very light tint for subtle fills */
+
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    /* Progress Bar */
+    .progress-track {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      background: var(--border);
+      z-index: 100;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Main Deck Viewport */
+    .deck {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: clamp(2.5rem, 6vh, 5rem) clamp(3rem, 7vw, 7rem);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .slide.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    /* Typography */
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: clamp(0.75rem, 1vw, 0.9rem);
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.75rem;
+    }
+
+    h1 {
+      font-size: clamp(2.4rem, 5vw, 4.2rem);
+      font-weight: 700;
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+      margin-bottom: 1.25rem;
+    }
+
+    h2 {
+      font-size: clamp(1.75rem, 3.2vw, 2.75rem);
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+      margin-bottom: 1.25rem;
+    }
+
+    .subtitle {
+      font-size: clamp(1.1rem, 1.8vw, 1.5rem);
+      color: var(--muted);
+      line-height: 1.55;
+      max-width: 44ch;
+    }
+
+    p {
+      font-size: clamp(1rem, 1.45vw, 1.25rem);
+      line-height: 1.65;
+      color: var(--muted);
+    }
+
+    strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .accent-text {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Lists */
+    ul.clean-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(0.85rem, 1.8vh, 1.35rem);
+      margin-top: 0.5rem;
+    }
+
+    ul.clean-list li {
+      position: relative;
+      padding-left: 1.4rem;
+      font-size: clamp(0.98rem, 1.4vw, 1.22rem);
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    ul.clean-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0.58em;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    /* Math Box */
+    .math-pill {
+      display: inline-block;
+      margin-top: 1.4rem;
+      padding: 0.75rem 1.25rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+      font-size: clamp(0.95rem, 1.3vw, 1.15rem);
+      color: var(--ink);
+    }
+
+    /* Layouts */
+    .split {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: clamp(2rem, 5vw, 5rem);
+      align-items: center;
+      width: 100%;
+    }
+
+    .split.reverse {
+      grid-template-columns: 1fr 1.05fr;
+    }
+
+    .visual-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: clamp(1.25rem, 2.5vw, 2rem);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.03);
+    }
+
+    .visual-card svg {
+      width: 100%;
+      height: auto;
+      max-height: 54vh;
+      display: block;
+    }
+
+    .caption {
+      margin-top: 0.9rem;
+      font-size: clamp(0.8rem, 1vw, 0.92rem);
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: clamp(1rem, 2.2vw, 2rem);
+      margin-top: 1.5rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: clamp(1.25rem, 2.2vw, 1.85rem);
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .card-num {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .card h3 {
+      font-size: clamp(1.05rem, 1.45vw, 1.3rem);
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .card p {
+      font-size: clamp(0.9rem, 1.2vw, 1.05rem);
+      line-height: 1.55;
+    }
+
+    /* Cover & Closing Centering */
+    .center-stage {
+      max-width: 900px;
+    }
+
+    .cover-meta {
+      margin-top: 2.5rem;
+      display: flex;
+      gap: 1.5rem;
+      font-family: var(--font-mono);
+      font-size: clamp(0.8rem, 1vw, 0.92rem);
+      color: var(--muted);
+    }
+
+    /* Subtle Bottom HUD */
+    .hud {
+      position: fixed;
+      bottom: clamp(1rem, 2.5vh, 1.75rem);
+      left: clamp(3rem, 7vw, 7rem);
+      right: clamp(3rem, 7vw, 7rem);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--muted);
+      z-index: 50;
+      pointer-events: none;
+    }
+
+    .hud-controls {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      pointer-events: auto;
+    }
+
+    .hud-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    .hud-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* SVG Shared Typography */
+    svg text {
+      font-family: var(--font-sans);
+    }
+    svg .mono {
+      font-family: var(--font-mono);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="progress-track">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+
+  <main class="deck" id="deck">
+
+    <!-- SLIDE 1: COVER -->
+    <section class="slide active" data-title="Cover">
+      <div class="center-stage">
+        <div class="eyebrow">Mechanistic Interpretability</div>
+        <h1>Inside the Black Box</h1>
+        <p class="subtitle">
+          A friendly, geometric tour of how Large Language Models think, store concepts, and why peeking inside matters.
+        </p>
+        <div class="cover-meta">
+          <span>Use ← / → to navigate</span>
+          <span>Press F for fullscreen</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: TRANSFORMER 1/3 - RESIDUAL STREAM -->
+    <section class="slide" data-title="Residual Stream">
+      <div class="split">
+        <div>
+          <div class="eyebrow">01 · Transformer Anatomy</div>
+          <h2>The Residual Stream:<br/>A Shared Highway</h2>
+          <ul class="clean-list">
+            <li>Think of a Transformer not as a rigid pipeline, but as a <strong>shared memory bus</strong>.</li>
+            <li>Each token travels as a vector $x \in \mathbb{R}^d$ along this highway.</li>
+            <li>Attention and MLP blocks simply <strong>read</strong> from the stream and <strong>add</strong> their updates back.</li>
+          </ul>
+          <div class="math-pill">
+            $$x_{\ell+1} = x_{\ell} + \text{Attn}_{\ell}(x_{\ell}) + \text{MLP}_{\ell}(x_{\ell}')$$
+          </div>
+        </div>
+
+        <div class="visual-card">
+          <svg viewBox="0 0 520 260" aria-label="Residual Stream Diagram">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748B" />
+              </marker>
+              <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#3A9D96" />
+              </marker>
+            </defs>
+
+            <!-- Main Highway -->
+            <line x1="25" y1="150" x2="485" y2="150" stroke="#3A9D96" stroke-width="4" marker-end="url(#arrow-teal)" />
+            <text x="260" y="182" text-anchor="middle" font-size="13" font-weight="600" fill="#3A9D96">Residual Stream (Shared Bus)</text>
+
+            <!-- Token In -->
+            <rect x="20" y="128" width="76" height="44" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" />
+            <text x="58" y="155" text-anchor="middle" font-size="13" font-weight="600" fill="#1E293B">Embed</text>
+
+            <!-- Attention Block -->
+            <path d="M 135 150 L 135 72 L 165 72" fill="none" stroke="#94A3B8" stroke-width="2" />
+            <rect x="165" y="48" width="90" height="48" rx="10" fill="#E8F5F4" stroke="#3A9D96" stroke-width="1.8" />
+            <text x="210" y="77" text-anchor="middle" font-size="14" font-weight="600" fill="#1E293B">Attention</text>
+            <path d="M 255 72 L 285 72 L 285 134" fill="none" stroke="#3A9D96" stroke-width="2" marker-end="url(#arrow-teal)" />
+            <circle cx="285" cy="150" r="11" fill="#FFFFFF" stroke="#3A9D96" stroke-width="2" />
+            <text x="285" y="155" text-anchor="middle" font-size="15" font-weight="700" fill="#3A9D96">+</text>
+
+            <!-- MLP Block -->
+            <path d="M 325 150 L 325 72 L 350 72" fill="none" stroke="#94A3B8" stroke-width="2" />
+            <rect x="350" y="48" width="78" height="48" rx="10" fill="#FFFFFF" stroke="#64748B" stroke-width="1.8" />
+            <text x="389" y="77" text-anchor="middle" font-size="14" font-weight="600" fill="#1E293B">MLP</text>
+            <path d="M 428 72 L 452 72 L 452 134" fill="none" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)" />
+            <circle cx="452" cy="150" r="11" fill="#FFFFFF" stroke="#64748B" stroke-width="2" />
+            <text x="452" y="155" text-anchor="middle" font-size="15" font-weight="700" fill="#1E293B">+</text>
+
+            <!-- Labels -->
+            <text x="150" y="114" font-size="11" fill="#64748B">read</text>
+            <text x="293" y="114" font-size="11" fill="#3A9D96">write</text>
+            <text x="488" y="135" text-anchor="end" font-size="12" fill="#64748B">Next Layer →</text>
+          </svg>
+          <div class="caption">Every component communicates by reading and writing to the same vector space.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: TRANSFORMER 2/3 - ROPE & ATTENTION -->
+    <section class="slide" data-title="RoPE & Attention">
+      <div class="split reverse">
+        <div class="visual-card">
+          <svg viewBox="0 0 500 280" aria-label="RoPE and Attention Diagram">
+            <!-- Left: RoPE Rotation -->
+            <text x="115" y="30" text-anchor="middle" font-size="13" font-weight="600" fill="#1E293B">RoPE: Rotate by Position</text>
+            <circle cx="115" cy="145" r="72" fill="#F8FAFB" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="4 4" />
+            <line x1="35" y1="145" x2="195" y2="145" stroke="#E2E8F0" stroke-width="1.5" />
+            <line x1="115" y1="65" x2="115" y2="225" stroke="#E2E8F0" stroke-width="1.5" />
+
+            <!-- Vector q at pos 0 -->
+            <line x1="115" y1="145" x2="178" y2="128" stroke="#94A3B8" stroke-width="2.5" marker-end="url(#arrow)" />
+            <text x="184" y="126" font-size="12" fill="#64748B" class="mono">pos 1</text>
+
+            <!-- Vector q rotated at pos m -->
+            <line x1="115" y1="145" x2="148" y2="82" stroke="#3A9D96" stroke-width="3" marker-end="url(#arrow-teal)" />
+            <text x="155" y="80" font-size="12" font-weight="600" fill="#3A9D96" class="mono">pos m</text>
+
+            <!-- Arc -->
+            <path d="M 152 135 A 38 38 0 0 0 132 112" fill="none" stroke="#3A9D96" stroke-width="1.8" />
+            <text x="154" y="114" font-size="12" fill="#3A9D96">mθ</text>
+
+            <!-- Divider -->
+            <line x1="235" y1="30" x2="235" y2="250" stroke="#E2E8F0" stroke-width="1.5" />
+
+            <!-- Right: Attention Routing -->
+            <text x="368" y="30" text-anchor="middle" font-size="13" font-weight="600" fill="#1E293B">Attention: Move Info</text>
+
+            <!-- Tokens -->
+            <rect x="260" y="195" width="58" height="34" rx="7" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" />
+            <text x="289" y="217" text-anchor="middle" font-size="13" fill="#1E293B">The</text>
+
+            <rect x="336" y="195" width="58" height="34" rx="7" fill="#E8F5F4" stroke="#3A9D96" stroke-width="1.8" />
+            <text x="365" y="217" text-anchor="middle" font-size="13" font-weight="600" fill="#1E293B">cat</text>
+
+            <rect x="412" y="195" width="58" height="34" rx="7" fill="#FFFFFF" stroke="#3A9D96" stroke-width="1.8" />
+            <text x="441" y="217" text-anchor="middle" font-size="13" font-weight="600" fill="#1E293B">sat</text>
+
+            <!-- Attention Arcs -->
+            <path d="M 289 195 Q 365 85 441 190" fill="none" stroke="#CBD5E1" stroke-width="2" />
+            <path d="M 365 195 Q 403 115 441 190" fill="none" stroke="#3A9D96" stroke-width="4" marker-end="url(#arrow-teal)" />
+            <text x="405" y="138" text-anchor="middle" font-size="12" font-weight="600" fill="#3A9D96">high weight</text>
+          </svg>
+          <div class="caption">RoPE encodes relative distance via angles; Attention copies info across tokens.</div>
+        </div>
+
+        <div>
+          <div class="eyebrow">02 · Transformer Anatomy</div>
+          <h2>RoPE &amp; Attention:<br/>Who Talks to Whom?</h2>
+          <ul class="clean-list">
+            <li><strong>RoPE</strong> rotates Query and Key vectors by their position, so dot products naturally capture <strong>relative distance</strong>.</li>
+            <li><strong>Attention</strong> is the only place where tokens talk to each other.</li>
+            <li>Each head asks a question (<em>Query</em>), matches past tokens (<em>Key</em>), and copies useful context (<em>Value</em>).</li>
+          </ul>
+          <div class="math-pill">
+            $$\text{Attn}(Q, K, V) = \text{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}}\right)V$$
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: TRANSFORMER 3/3 - MLP -->
+    <section class="slide" data-title="MLP Layers">
+      <div class="split">
+        <div>
+          <div class="eyebrow">03 · Transformer Anatomy</div>
+          <h2>MLP Layers:<br/>Thinking &amp; Memory</h2>
+          <ul class="clean-list">
+            <li>While Attention moves data between tokens, the <strong>MLP processes each token alone</strong>.</li>
+            <li>It expands the vector into a much wider hidden space (often $4\times$), applies a non-linearity, and projects back.</li>
+            <li>Many researchers view MLPs as giant <strong>key-value memory banks</strong> storing facts and patterns.</li>
+          </ul>
+          <div class="math-pill">
+            $$\text{MLP}(x) = W_{\text{down}}\,\sigma(W_{\text{up}} x)$$
+          </div>
+        </div>
+
+        <div class="visual-card">
+          <svg viewBox="0 0 480 260" aria-label="MLP Expand and Contract Diagram">
+            <!-- Input Layer -->
+            <text x="65" y="34" text-anchor="middle" font-size="12" fill="#64748B">Input (d)</text>
+            <rect x="48" y="80" width="34" height="100" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.8" />
+
+            <!-- Hidden Layer (Wide & Sparse) -->
+            <text x="240" y="24" text-anchor="middle" font-size="12" font-weight="600" fill="#3A9D96">Hidden Neurons (4d, sparse)</text>
+            <!-- Connections In -> Hidden -->
+            <g stroke="#E2E8F0" stroke-width="1.2">
+              <line x1="82" y1="105" x2="218" y2="55" />
+              <line x1="82" y1="105" x2="218" y2="95" />
+              <line x1="82" y1="130" x2="218" y2="135" />
+              <line x1="82" y1="155" x2="218" y2="175" />
+              <line x1="82" y1="155" x2="218" y2="215" />
+            </g>
+            <!-- Active Connections -->
+            <g stroke="#7BC4BE" stroke-width="2">
+              <line x1="82" y1="130" x2="218" y2="95" />
+              <line x1="82" y1="130" x2="218" y2="175" />
+              <line x1="262" y1="95" x2="398" y2="130" />
+              <line x1="262" y1="175" x2="398" y2="130" />
+            </g>
+            <!-- Connections Hidden -> Out -->
+            <g stroke="#E2E8F0" stroke-width="1.2">
+              <line x1="262" y1="55" x2="398" y2="105" />
+              <line x1="262" y1="135" x2="398" y2="130" />
+              <line x1="262" y1="215" x2="398" y2="155" />
+            </g>
+
+            <!-- Neuron Nodes -->
+            <circle cx="240" cy="55" r="12" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.5" />
+            <circle cx="240" cy="95" r="12" fill="#3A9D96" />
+            <circle cx="240" cy="135" r="12" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.5" />
+            <circle cx="240" cy="175" r="12" fill="#3A9D96" />
+            <circle cx="240" cy="215" r="12" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.5" />
+
+            <!-- Output Layer -->
+            <text x="415" y="34" text-anchor="middle" font-size="12" fill="#64748B">Output (d)</text>
+            <rect x="398" y="80" width="34" height="100" rx="8" fill="#E8F5F4" stroke="#3A9D96" stroke-width="1.8" />
+
+            <text x="150" y="242" text-anchor="middle" font-size="11" fill="#64748B" class="mono">W_up (detect)</text>
+            <text x="330" y="242" text-anchor="middle" font-size="11" fill="#64748B" class="mono">W_down (write back)</text>
+          </svg>
+          <div class="caption">Only a few hidden neurons fire for any given token, writing specific facts back to the stream.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: REPRESENTATION GEOMETRY & MANIFOLD HYPOTHESIS -->
+    <section class="slide" data-title="Manifold Hypothesis">
+      <div class="split reverse">
+        <div class="visual-card">
+          <svg viewBox="0 0 480 280" aria-label="Concept Manifold Diagram">
+            <!-- 3D-like Ambient Space Axes -->
+            <line x1="70" y1="230" x2="70" y2="35" stroke="#CBD5E1" stroke-width="1.5" />
+            <line x1="70" y1="230" x2="430" y2="230" stroke="#CBD5E1" stroke-width="1.5" />
+            <line x1="70" y1="230" x2="150" y2="175" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="4 4" />
+            <text x="425" y="250" text-anchor="end" font-size="11" fill="#94A3B8">High-Dimensional Ambient Space ℝᵈ</text>
+
+            <!-- Curved Low-Dim Manifold Surface -->
+            <path d="M 110 190 C 180 90, 290 210, 390 95 L 420 145 C 320 250, 210 140, 140 220 Z"
+                  fill="#E8F5F4" stroke="#3A9D96" stroke-width="2" opacity="0.9" />
+
+            <!-- Grid lines on manifold -->
+            <path d="M 160 155 C 215 110, 285 185, 355 125" fill="none" stroke="#7BC4BE" stroke-width="1.2" stroke-dasharray="3 3" />
+
+            <!-- Concept Points / Linear Directions on Manifold -->
+            <circle cx="175" cy="172" r="5" fill="#1E293B" />
+            <text x="152" y="160" font-size="12" font-weight="600" fill="#1E293B">King</text>
+
+            <circle cx="245" cy="152" r="5" fill="#1E293B" />
+            <text x="235" y="138" font-size="12" font-weight="600" fill="#1E293B">Queen</text>
+
+            <line x1="181" y1="170" x2="238" y2="154" stroke="#3A9D96" stroke-width="2.5" marker-end="url(#arrow-teal)" />
+
+            <!-- Another Cluster -->
+            <circle cx="340" cy="138" r="5" fill="#3A9D96" />
+            <circle cx="365" cy="120" r="5" fill="#3A9D96" />
+            <circle cx="355" cy="150" r="5" fill="#3A9D96" />
+            <text x="360" y="92" text-anchor="middle" font-size="12" fill="#3A9D96" font-weight="600">Concept Manifold</text>
+          </svg>
+          <div class="caption">Real data lives on smooth, structured low-dimensional surfaces inside a huge vector space.</div>
+        </div>
+
+        <div>
+          <div class="eyebrow">04 · Representation Geometry</div>
+          <h2>Concepts Have Shapes</h2>
+          <ul class="clean-list">
+            <li><strong>Manifold Hypothesis:</strong> Meaningful text doesn't fill all of $\mathbb{R}^d$—it clusters on thin, structured geometric surfaces.</li>
+            <li><strong>Linear Representation Hypothesis:</strong> Simple human concepts often correspond to <strong>straight-line directions</strong> in activation space.</li>
+            <li>Grammar, sentiment, truthfulness, and even calendar dates form clean, measurable geometry.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: SUPERPOSITION -->
+    <section class="slide" data-title="Superposition">
+      <div class="split">
+        <div>
+          <div class="eyebrow">05 · The Core Mystery</div>
+          <h2>Superposition:<br/>Packing More Into Less</h2>
+          <ul class="clean-list">
+            <li>A model knows <strong>far more concepts</strong> than it has neurons (dimensions).</li>
+            <li>Solution: pack features as <strong>nearly-orthogonal vectors</strong> in high-dimensional space.</li>
+            <li>Because most concepts are <strong>sparse</strong> (rarely active at the same time), slight interference is a great trade-off.</li>
+            <li>Side effect: single neurons look messy and <span class="accent-text">polysemantic</span> (firing for unrelated ideas).</li>
+          </ul>
+          <div class="math-pill">
+            $$\text{In } \mathbb{R}^d, \text{ we can fit } \exp(c\,d) \text{ almost-orthogonal vectors!}$$
+          </div>
+        </div>
+
+        <div class="visual-card">
+          <svg viewBox="0 0 420 300" aria-label="Superposition Pentagon in 2D">
+            <!-- Coordinate Axes (2 Neurons) -->
+            <line x1="40" y1="150" x2="380" y2="150" stroke="#CBD5E1" stroke-width="1.5" />
+            <line x1="210" y1="25" x2="210" y2="275" stroke="#CBD5E1" stroke-width="1.5" />
+            <text x="372" y="140" text-anchor="end" font-size="12" fill="#64748B">Neuron 1</text>
+            <text x="220" y="38" font-size="12" fill="#64748B">Neuron 2</text>
+
+            <!-- Unit Circle -->
+            <circle cx="210" cy="150" r="95" fill="none" stroke="#E2E8F0" stroke-width="1.5" stroke-dasharray="4 4" />
+
+            <!-- 5 Feature Vectors (Pentagon, 72 deg apart) -->
+            <!-- f1: -90 deg -->
+            <line x1="210" y1="150" x2="210" y2="58" stroke="#3A9D96" stroke-width="3" marker-end="url(#arrow-teal)" />
+            <text x="210" y="45" text-anchor="middle" font-size="12" font-weight="600" fill="#3A9D96" class="mono">f₁</text>
+
+            <!-- f2: -18 deg -->
+            <line x1="210" y1="150" x2="298" y2="121" stroke="#3A9D96" stroke-width="3" marker-end="url(#arrow-teal)" />
+            <text x="312" y="122" font-size="12" font-weight="600" fill="#3A9D96" class="mono">f₂</text>
+
+            <!-- f3: 54 deg -->
+            <line x1="210" y1="150" x2="264" y2="225" stroke="#3A9D96" stroke-width="3" marker-end="url(#arrow-teal)" />
+            <text x="275" y="238" font-size="12" font-weight="600" fill="#3A9D96" class="mono">f₃</text>
+
+            <!-- f4: 126 deg -->
+            <line x1="210" y1="150" x2="156" y2="225" stroke="#3A9D96" stroke-width="3" marker-end="url(#arrow-teal)" />
+            <text x="142" y="238" text-anchor="end" font-size="12" font-weight="600" fill="#3A9D96" class="mono">f₄</text>
+
+            <!-- f5: 198 deg -->
+            <line x1="210" y1="150" x2="122" y2="121" stroke="#3A9D96" stroke-width="3" marker-end="url(#arrow-teal)" />
+            <text x="108" y="122" text-anchor="end" font-size="12" font-weight="600" fill="#3A9D96" class="mono">f₅</text>
+
+            <circle cx="210" cy="150" r="4" fill="#1E293B" />
+          </svg>
+          <div class="caption">5 distinct features squeezed into just 2 dimensions—with minimal overlap.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 7: PROBING -->
+    <section class="slide" data-title="Probing">
+      <div class="split reverse">
+        <div class="visual-card">
+          <svg viewBox="0 0 460 280" aria-label="Linear Probe Hyperplane">
+            <!-- Soft background regions -->
+            <polygon points="40,40 310,40 160,240 40,240" fill="#E8F5F4" opacity="0.65" />
+            <polygon points="310,40 420,40 420,240 160,240" fill="#F1F5F9" opacity="0.65" />
+
+            <!-- Decision Boundary -->
+            <line x1="310" y1="35" x2="160" y2="245" stroke="#3A9D96" stroke-width="2.5" stroke-dasharray="6 4" />
+
+            <!-- Normal Vector w -->
+            <line x1="235" y1="140" x2="185" y2="105" stroke="#1E293B" stroke-width="2.5" marker-end="url(#arrow)" />
+            <text x="174" y="102" font-size="13" font-weight="600" fill="#1E293B" class="mono">w</text>
+
+            <!-- Class A: True (Teal dots) -->
+            <circle cx="110" cy="90" r="6" fill="#3A9D96" />
+            <circle cx="155" cy="75" r="6" fill="#3A9D96" />
+            <circle cx="95" cy="150" r="6" fill="#3A9D96" />
+            <circle cx="145" cy="165" r="6" fill="#3A9D96" />
+            <circle cx="195" cy="80" r="6" fill="#3A9D96" />
+            <circle cx="115" cy="205" r="6" fill="#3A9D96" />
+            <text x="72" y="62" font-size="13" font-weight="600" fill="#3A9D96">True</text>
+
+            <!-- Class B: False (Slate dots) -->
+            <circle cx="330" cy="110" r="6" fill="#64748B" />
+            <circle cx="370" cy="145" r="6" fill="#64748B" />
+            <circle cx="290" cy="175" r="6" fill="#64748B" />
+            <circle cx="345" cy="205" r="6" fill="#64748B" />
+            <circle cx="255" cy="210" r="6" fill="#64748B" />
+            <circle cx="380" cy="85" r="6" fill="#64748B" />
+            <text x="372" y="232" text-anchor="end" font-size="13" font-weight="600" fill="#64748B">False</text>
+          </svg>
+          <div class="caption">A simple linear classifier finds the direction separating a concept inside activations.</div>
+        </div>
+
+        <div>
+          <div class="eyebrow">06 · Reading the Mind</div>
+          <h2>Probing:<br/>Does the Model Know?</h2>
+          <ul class="clean-list">
+            <li>A <strong>linear probe</strong> is a tiny classifier trained on frozen hidden states $h$.</li>
+            <li>If a straight hyperplane separates "true" vs. "false" statements, the model explicitly represents that concept.</li>
+            <li><strong>Watch out:</strong> Probing shows <em>correlation</em>, not <em>causation</em>—the model might know it, yet not use it.</li>
+          </ul>
+          <div class="math-pill">
+            $$\hat{y} = \sigma(w^\top h + b)$$
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 8: STEERING -->
+    <section class="slide" data-title="Steering">
+      <div class="split">
+        <div>
+          <div class="eyebrow">07 · Editing Thought</div>
+          <h2>Activation Steering:<br/>Nudging in Real Time</h2>
+          <ul class="clean-list">
+            <li>Once we find a concept direction $v_{\text{concept}}$, we can <strong>intervene</strong> during inference.</li>
+            <li>Simply add a scaled vector into the residual stream—no retraining or prompt hacks needed.</li>
+            <li>We can dial traits up or down (e.g., honesty, refusal, style) and test <strong>causal impact</strong> directly.</li>
+          </ul>
+          <div class="math-pill">
+            $$h' = h + \alpha \cdot v_{\text{concept}}$$
+          </div>
+        </div>
+
+        <div class="visual-card">
+          <svg viewBox="0 0 460 270" aria-label="Activation Steering Vector Addition">
+            <!-- Origin -->
+            <circle cx="70" cy="215" r="4.5" fill="#1E293B" />
+
+            <!-- Original Activation h -->
+            <line x1="70" y1="215" x2="290" y2="185" stroke="#64748B" stroke-width="3" marker-end="url(#arrow)" />
+            <text x="195" y="222" text-anchor="middle" font-size="13" fill="#64748B">Original activation <tspan class="mono" font-weight="600">h</tspan></text>
+
+            <!-- Steering Vector +alpha v -->
+            <line x1="296" y1="184" x2="365" y2="75" stroke="#3A9D96" stroke-width="3" stroke-dasharray="6 4" marker-end="url(#arrow-teal)" />
+            <text x="355" y="142" font-size="13" font-weight="600" fill="#3A9D96" class="mono">+ α · v_concept</text>
+
+            <!-- Steered Activation h' -->
+            <line x1="70" y1="215" x2="364" y2="73" stroke="#1E293B" stroke-width="3.5" marker-end="url(#arrow)" />
+            <text x="188" y="128" text-anchor="middle" font-size="14" font-weight="700" fill="#1E293B">Steered <tspan class="mono">h'</tspan></text>
+
+            <!-- Output Badges -->
+            <rect x="305" y="192" width="110" height="28" rx="6" fill="#F1F5F9" />
+            <text x="360" y="210" text-anchor="middle" font-size="12" fill="#64748B">"Neutral tone"</text>
+
+            <rect x="315" y="34" width="116" height="28" rx="6" fill="#E8F5F4" stroke="#3A9D96" stroke-width="1.2" />
+            <text x="373" y="52" text-anchor="middle" font-size="12" font-weight="600" fill="#3A9D96">"Friendly tone"</text>
+          </svg>
+          <div class="caption">Adding a concept vector shifts the model's internal state—and its next token—smoothly.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 9: OPEN PROBLEMS -->
+    <section class="slide" data-title="Open Problems">
+      <div>
+        <div class="eyebrow">08 · Open Problems</div>
+        <h2>What We Still Don't Know</h2>
+        <p>We have promising flashlights, but most of the cavern is still dark.</p>
+
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-num">01</div>
+            <h3>Dark Matter</h3>
+            <p>Tools like Sparse Autoencoders (SAEs) explain a lot, yet a stubborn fraction of reconstruction error still hides subtle behavior.</p>
+          </div>
+
+          <div class="card">
+            <div class="card-num">02</div>
+            <h3>Beyond Linear?</h3>
+            <p>Not every concept is a simple straight line. Multi-dimensional manifolds, loops, and complex reasoning circuits are much harder to map.</p>
+          </div>
+
+          <div class="card">
+            <div class="card-num">03</div>
+            <h3>Scaling Up</h3>
+            <p>Hand-tracing circuits works on toy models. Doing it reliably across frontier 100B+ parameter models remains a huge bottleneck.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 10: FUTURE DIRECTIONS -->
+    <section class="slide" data-title="Future Directions">
+      <div>
+        <div class="eyebrow">09 · Looking Ahead</div>
+        <h2>Where the Field Is Heading</h2>
+
+        <div class="visual-card" style="margin-top: 1.5rem; padding: 2rem;">
+          <svg viewBox="0 0 760 190" aria-label="Future Directions Roadmap">
+            <!-- Connecting Line -->
+            <line x1="120" y1="55" x2="640" y2="55" stroke="#CBD5E1" stroke-width="2" stroke-dasharray="5 5" />
+
+            <!-- Pillar 1 -->
+            <circle cx="120" cy="55" r="18" fill="#E8F5F4" stroke="#3A9D96" stroke-width="2" />
+            <text x="120" y="60" text-anchor="middle" font-size="13" font-weight="700" fill="#3A9D96" class="mono">1</text>
+            <text x="120" y="102" text-anchor="middle" font-size="16" font-weight="700" fill="#1E293B">Automated Interp</text>
+            <text x="120" y="128" text-anchor="middle" font-size="13" fill="#64748B">Using AI agents to discover,</text>
+            <text x="120" y="148" text-anchor="middle" font-size="13" fill="#64748B">label, and verify circuits at scale.</text>
+
+            <!-- Pillar 2 -->
+            <circle cx="380" cy="55" r="18" fill="#E8F5F4" stroke="#3A9D96" stroke-width="2" />
+            <text x="380" y="60" text-anchor="middle" font-size="13" font-weight="700" fill="#3A9D96" class="mono">2</text>
+            <text x="380" y="102" text-anchor="middle" font-size="16" font-weight="700" fill="#1E293B">Training Dynamics</text>
+            <text x="380" y="128" text-anchor="middle" font-size="13" fill="#64748B">Watching how circuits form</text>
+            <text x="380" y="148" text-anchor="middle" font-size="13" fill="#64748B">during training (phase transitions).</text>
+
+            <!-- Pillar 3 -->
+            <circle cx="640" cy="55" r="18" fill="#E8F5F4" stroke="#3A9D96" stroke-width="2" />
+            <text x="640" y="60" text-anchor="middle" font-size="13" font-weight="700" fill="#3A9D96" class="mono">3</text>
+            <text x="640" y="102" text-anchor="middle" font-size="16" font-weight="700" fill="#1E293B">Interp by Design</text>
+            <text x="640" y="128" text-anchor="middle" font-size="13" fill="#64748B">Training architectures that are</text>
+            <text x="640" y="148" text-anchor="middle" font-size="13" fill="#64748B">cleaner and easier to inspect.</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 11: AI SAFETY -->
+    <section class="slide" data-title="AI Safety">
+      <div class="split">
+        <div>
+          <div class="eyebrow">10 · Why It Matters</div>
+          <h2>AI Safety:<br/>From Black Box to Glass Box</h2>
+          <ul class="clean-list">
+            <li><strong>Behavioral tests aren't enough:</strong> A model can pass every exam while hiding deceptive shortcuts.</li>
+            <li><strong>Internal monitors:</strong> Probes and feature detectors can act like an X-ray, catching deception or sycophancy before output.</li>
+            <li><strong>Verifiable alignment:</strong> True safety means knowing <em>why</em> a system behaves well—not just hoping it will.</li>
+          </ul>
+        </div>
+
+        <div class="visual-card">
+          <svg viewBox="0 0 460 250" aria-label="AI Safety Activation Monitor">
+            <!-- Stream -->
+            <line x1="30" y1="135" x2="430" y2="135" stroke="#94A3B8" stroke-width="3" marker-end="url(#arrow)" />
+
+            <!-- Input -->
+            <rect x="25" y="114" width="74" height="42" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" />
+            <text x="62" y="139" text-anchor="middle" font-size="13" fill="#1E293B">Prompt</text>
+
+            <!-- Glass Box / Monitor Lens -->
+            <rect x="145" y="70" width="160" height="130" rx="14" fill="#E8F5F4" stroke="#3A9D96" stroke-width="2" />
+            <text x="225" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#3A9D96" class="mono">INTERNAL MONITOR</text>
+
+            <!-- Feature Bars -->
+            <text x="162" y="125" font-size="11" fill="#1E293B">Helpful</text>
+            <rect x="218" y="116" width="68" height="10" rx="4" fill="#3A9D96" />
+
+            <text x="162" y="150" font-size="11" fill="#1E293B">Uncertain</text>
+            <rect x="218" y="141" width="32" height="10" rx="4" fill="#7BC4BE" />
+
+            <text x="162" y="175" font-size="11" fill="#1E293B">Deceptive</text>
+            <rect x="218" y="166" width="10" height="10" rx="4" fill="#CBD5E1" />
+
+            <!-- Output -->
+            <rect x="352" y="114" width="80" height="42" rx="8" fill="#FFFFFF" stroke="#3A9D96" stroke-width="1.8" />
+            <text x="392" y="139" text-anchor="middle" font-size="13" font-weight="600" fill="#1E293B">Output</text>
+          </svg>
+          <div class="caption">Inspecting internal activations gives us a second line of defense beyond surface outputs.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 12: CLOSING -->
+    <section class="slide" data-title="Closing">
+      <div class="center-stage">
+        <div class="eyebrow">Thank You</div>
+        <h1>Questions &amp; Discussion</h1>
+        <p class="subtitle">
+          Transformers aren't magic—they are geometry, routing, and superposed features waiting to be understood.
+        </p>
+        <div class="cover-meta">
+          <span>Press Home to restart</span>
+          <span>Press F to exit fullscreen</span>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Minimal HUD -->
+  <footer class="hud">
+    <div id="slideTitle">Cover</div>
+    <div class="hud-controls">
+      <span id="slideCounter">01 / 12</span>
+      <button class="hud-btn" id="fsBtn" type="button" title="Toggle Fullscreen (F)">Fullscreen</button>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const total = slides.length;
+      const progressBar = document.getElementById('progressBar');
+      const slideCounter = document.getElementById('slideCounter');
+      const slideTitle = document.getElementById('slideTitle');
+      const fsBtn = document.getElementById('fsBtn');
+
+      let currentIndex = 0;
+
+      function clampIndex(idx) {
+        return Math.max(0, Math.min(total - 1, idx));
+      }
+
+      function parseHash() {
+        const match = window.location.hash.match(/^#(\d+)$/);
+        if (!match) return 0;
+        return clampIndex(parseInt(match[1], 10) - 1);
+      }
+
+      function render(index, updateHash = true) {
+        currentIndex = clampIndex(index);
+
+        slides.forEach((slide, i) => {
+          slide.classList.toggle('active', i === currentIndex);
+        });
+
+        const pct = total > 1 ? (currentIndex / (total - 1)) * 100 : 100;
+        progressBar.style.width = `${pct}%`;
+
+        const currentStr = String(currentIndex + 1).padStart(2, '0');
+        const totalStr = String(total).padStart(2, '0');
+        slideCounter.textContent = `${currentStr} / ${totalStr}`;
+        slideTitle.textContent = slides[currentIndex].dataset.title || '';
+
+        if (updateHash) {
+          const targetHash = `#${currentIndex + 1}`;
+          if (window.location.hash !== targetHash) {
+            history.replaceState(null, '', targetHash);
+          }
+        }
+      }
+
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.().catch(() => {});
+        } else {
+          document.exitFullscreen?.().catch(() => {});
+        }
+      }
+
+      // Non-intrusive, IME-safe, physical keycode keyboard navigation
+      window.addEventListener('keydown', (e) => {
+        if (e.isComposing || e.keyCode === 229) return;
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+        const active = document.activeElement;
+        if (
+          active &&
+          (active.isContentEditable ||
+            ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName))
+        ) {
+          return;
+        }
+
+        switch (e.code) {
+          case 'ArrowRight':
+          case 'PageDown':
+          case 'Space':
+            e.preventDefault();
+            render(currentIndex + 1);
+            break;
+          case 'ArrowLeft':
+          case 'PageUp':
+            e.preventDefault();
+            render(currentIndex - 1);
+            break;
+          case 'Home':
+            e.preventDefault();
+            render(0);
+            break;
+          case 'End':
+            e.preventDefault();
+            render(total - 1);
+            break;
+          case 'KeyF':
+            e.preventDefault();
+            toggleFullscreen();
+            break;
+        }
+      });
+
+      window.addEventListener('hashchange', () => {
+        render(parseHash(), false);
+      });
+
+      fsBtn.addEventListener('click', toggleFullscreen);
+
+      // Initialize
+      render(parseHash(), true);
+
+      // Render LaTeX via KaTeX once loaded
+      window.addEventListener('load', () => {
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(document.body, {
+            delimiters: [
+              { left: '$$', right: '$$', display: true },
+              { left: '$', right: '$', display: false }
+            ],
+            throwOnError: false
+          });
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

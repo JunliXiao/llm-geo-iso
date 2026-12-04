@@ -1,0 +1,34 @@
+{
+  "run_id": "run_20261203_220957",
+  "started_at": "2026-12-03T22:09:57",
+  "finished_at": "2026-12-03T22:58:23",
+  "hf_local_root": "/data/llm-models/hf",
+  "target_models": [
+    "gemma-3-4b-pt",
+    "gemma-3-4b-it",
+    "gemma-3-12b-pt",
+    "gemma-3-12b-it",
+    "Gemma-3-TAIDE-12b-Chat-2602"
+  ],
+  "parallel_topics_count": 12,
+  "debiased_topics_count": 12,
+  "steering_axis": "imperative_vs_functional",
+  "alphas": [
+    0.0,
+    0.05,
+    0.1,
+    0.15,
+    0.25,
+    0.4
+  ],
+  "max_new_tokens": 160,
+  "batch_size": 8,
+  "dtype": "bfloat16",
+  "status_by_model": {
+    "gemma-3-4b-pt": "success",
+    "gemma-3-4b-it": "success",
+    "gemma-3-12b-pt": "success",
+    "gemma-3-12b-it": "success",
+    "Gemma-3-TAIDE-12b-Chat-2602": "success"
+  }
+}

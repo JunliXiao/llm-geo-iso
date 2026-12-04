@@ -1,0 +1,32 @@
+{
+  "run_id": "run_20261203_212035",
+  "started_at": "2026-12-03T21:20:35",
+  "finished_at": "2026-12-03T21:35:24",
+  "hf_local_root": "/data/llm-models/hf",
+  "target_models": [
+    "Qwen3-1.7B",
+    "Qwen3-4B",
+    "Qwen3-4B-Instruct-2507",
+    "Gemma-3-TAIDE-12b-Chat-2602"
+  ],
+  "parallel_topics_count": 12,
+  "debiased_topics_count": 12,
+  "steering_axis": "imperative_vs_functional",
+  "alphas": [
+    0.0,
+    0.05,
+    0.1,
+    0.15,
+    0.25,
+    0.4
+  ],
+  "max_new_tokens": 160,
+  "batch_size": 8,
+  "dtype": "bfloat16",
+  "status_by_model": {
+    "Qwen3-1.7B": "success",
+    "Qwen3-4B": "success",
+    "Qwen3-4B-Instruct-2507": "success",
+    "Gemma-3-TAIDE-12b-Chat-2602": "failed"
+  }
+}

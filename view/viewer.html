@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Experiment View</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --border: #e2e6ec;
+      --text: #1e2430;
+      --muted: #647084;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --radius: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .app {
+      display: flex;
+      min-height: 100vh;
+      width: 100%;
+    }
+
+    .sidebar {
+      width: 280px;
+      flex: 0 0 280px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+
+    .sidebar-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      margin: 0;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .count-badge {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .field select,
+    .field input[type="text"] {
+      width: 100%;
+      padding: 7px 9px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .field select:focus,
+    .field input[type="text"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+    }
+
+    .cols-group {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+
+    .cols-btn {
+      padding: 5px 0;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .cols-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      padding-top: 2px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .btn:hover {
+      background: var(--bg);
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .file-label {
+      display: inline-block;
+      padding: 6px 8px;
+      border: 1px dashed var(--border);
+      border-radius: 6px;
+      text-align: center;
+      cursor: pointer;
+      color: var(--muted);
+      background: var(--bg);
+    }
+
+    .file-label:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    #csvFileInput {
+      display: none;
+    }
+
+    .main {
+      flex: 1;
+      min-width: 0;
+      padding: 18px;
+    }
+
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+      gap: 16px;
+      align-items: start;
+    }
+
+    .gallery.cols-1 {
+      grid-template-columns: 1fr;
+    }
+
+    .gallery.cols-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .gallery.cols-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-img-wrap {
+      background: #ffffff;
+      cursor: zoom-in;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+    }
+
+    .card-img-wrap img {
+      display: block;
+      width: 100%;
+      height: auto;
+      object-fit: contain;
+    }
+
+    .card-meta {
+      padding: 9px 12px;
+      border-top: 1px solid var(--border);
+      background: #fafbfc;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .card-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .card-sub {
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+    }
+
+    .empty {
+      padding: 48px 20px;
+      text-align: center;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.96);
+      display: none;
+      flex-direction: column;
+      z-index: 1000;
+      padding: 16px 24px;
+    }
+
+    .lightbox.open {
+      display: flex;
+    }
+
+    .lightbox-stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .lightbox-stage img {
+      max-width: calc(100% - 100px);
+      max-height: 100%;
+      object-fit: contain;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #ffffff;
+    }
+
+    .nav-btn {
+      width: 36px;
+      height: 36px;
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+    }
+
+    .nav-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    .lightbox-caption {
+      padding-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .lightbox-caption strong {
+      color: var(--text);
+    }
+
+    @media (max-width: 820px) {
+      .app {
+        flex-direction: column;
+      }
+      .sidebar {
+        width: 100%;
+        flex: none;
+        height: auto;
+        position: static;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .gallery,
+      .gallery.cols-2,
+      .gallery.cols-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <h1 class="sidebar-title">
+        <span>圖片篩選</span>
+        <span class="count-badge" id="resultCount">0 / 0</span>
+      </h1>
+
+      <div class="field">
+        <label for="filterModel">模型名稱</label>
+        <select id="filterModel"></select>
+      </div>
+
+      <div class="field">
+        <label for="filterItem">實驗項目</label>
+        <select id="filterItem"></select>
+      </div>
+
+      <div class="field">
+        <label for="filterBatchId">實驗批次 ID</label>
+        <select id="filterBatchId"></select>
+      </div>
+
+      <div class="field">
+        <label for="filterBatchTag">實驗批次 TAG</label>
+        <select id="filterBatchTag"></select>
+      </div>
+
+      <div class="field">
+        <label for="filterKeyword">關鍵字</label>
+        <input id="filterKeyword" type="text" placeholder="搜尋檔名 / 層數 (例: L26)" />
+      </div>
+
+      <div class="field">
+        <label>顯示欄數</label>
+        <div class="cols-group" id="colsGroup">
+          <button type="button" class="cols-btn active" data-cols="auto">自動</button>
+          <button type="button" class="cols-btn" data-cols="1">1 欄</button>
+          <button type="button" class="cols-btn" data-cols="2">2 欄</button>
+          <button type="button" class="cols-btn" data-cols="3">3 欄</button>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn" id="resetBtn">重設條件</button>
+      </div>
+
+      <div class="sidebar-footer">
+        <span id="dataSourceInfo">資料來源：內嵌資料</span>
+        <label class="file-label" for="csvFileInput">手動載入 view_metadata.csv</label>
+        <input id="csvFileInput" type="file" accept=".csv,text/csv" />
+      </div>
+    </aside>
+
+    <main class="main">
+      <div id="gallery" class="gallery"></div>
+    </main>
+  </div>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true">
+    <div class="lightbox-stage">
+      <button type="button" class="nav-btn" id="prevBtn" title="上一張 (←)">‹</button>
+      <img id="lightboxImg" alt="" />
+      <button type="button" class="nav-btn" id="nextBtn" title="下一張 (→)">›</button>
+    </div>
+    <div class="lightbox-caption">
+      <div id="lightboxText"></div>
+      <button type="button" class="btn" id="closeLightboxBtn" style="flex: 0 0 auto;">關閉 (Esc)</button>
+    </div>
+  </div>
+
+  <!-- EMBEDDED_METADATA_START -->
+  <script id="embedded-metadata" type="application/json">[
+    {"model_name":"Gemma-3-TAIDE-12b-Chat-2602","experiment_item":"alignment_curves","experiment_base":"alignment_curves","layer":"","run_batch_id":"run_20261203_220957","run_batch_tag":"gemma","run_batch_folder":"run_20261203_220957_gemma","file_name":"alignment_curves_run_20261203_220957_gemma.png","file_type":"png","modified_time":"2026-12-03T23:02:23.3216808+08:00","view_rel_path":"view\/Gemma-3-TAIDE-12b-Chat-2602\/alignment_curves_run_20261203_220957_gemma.png"},
+    {"model_name":"Gemma-3-TAIDE-12b-Chat-2602","experiment_item":"alignment_curves","experiment_base":"alignment_curves","layer":"","run_batch_id":"run_20261204_165030","run_batch_tag":"v2","run_batch_folder":"run_20261204_165030_v2","file_name":"alignment_curves_run_20261204_165030_v2.png","file_type":"png","modified_time":"2026-12-04T18:03:51.4619874+08:00","view_rel_path":"view\/Gemma-3-TAIDE-12b-Chat-2602\/alignment_curves_run_20261204_165030_v2.png"},
+    {"model_name":"Gemma-3-TAIDE-12b-Chat-2602","experiment_item":"alignment_heatmap","experiment_base":"alignment_heatmap","layer":"","run_batch_id":"run_20261204_165030","run_batch_tag":"v2","run_batch_folder":"run_20261204_165030_v2","file_name":"alignment_heatmap_run_20261204_165030_v2.png","file_type":"png","modified_time":"2026-12-04T18:03:54.4035468+08:00","view_rel_path":"view\/Gemma-3-TAIDE-12b-Chat-2602\/alignment_heatmap_run_20261204_165030_v2.png"},
+    {"model_name":"Gemma-3-TAIDE-12b-Chat-2602","experiment_item":"manifold_pca3d","experiment_base":"manifold_pca3d","layer":"L44","run_batch_id":"run_20261203_220957","run_batch_tag":"gemma","run_batch_folder":"run_20261203_220957_gemma","file_name":"manifold_pca3d_L44_run_20261203_220957_gemma.png","file_type":"png","modified_time":"2026-12-03T23:02:24.7011768+08:00","view_rel_path":"view\/Gemma-3-TAIDE-12b-Chat-2602\/manifold_pca3d_L44_run_20261203_220957_gemma.png"},
+    {"model_name":"Gemma-3-TAIDE-12b-Chat-2602","experiment_item":"manifold_pca3d","experiment_base":"manifold_pca3d","layer":"L37","run_batch_id":"run_20261204_165030","run_batch_tag":"v2","run_batch_folder":"run_20261204_165030_v2","file_name":"manifold_pca3d_L37_run_20261204_165030_v2.png","file_type":"png","modified_time":"2026-12-04T18:03:54.622467+08:00","view_rel_path":"view\/Gemma-3-TAIDE-12b-Chat-2602\/manifold_pca3d_L37_run_20261204_165030_v2.png"},
+    {"model_name":"Gemma-3-TAIDE-12b-Chat-2602","experiment_item":"manifold_pca3d_debiased","experiment_base":"manifold_pca3d","layer":"L42","run_batch_id":"run_20261203_220957","run_batch_tag":"gemma","run_batch_folder":"run_20261203_220957_gemma","file_name":"manifold_pca3d_debiased_L42_run_20261203_220957_gemma.png","file_type":"png","modified_time":"2026-12-03T23:02:25.2494561+08:00","view_rel_path":"view\/Gemma-3-TAIDE-12b-Chat-2602\/manifold_pca3d_debiased_L42_run_20261203_220957_gemma.png"},
+    {"model_name":"Gemma-3-TAIDE-12b-Chat-2602","experiment_item":"manifold_pca3d_debiased","experiment_base":"manifold_pca3d","layer":"L37","run_batch_id":"run_20261204_165030","run_batch_tag":"v2","run_batch_folder":"run_20261204_165030_v2","file_name":"manifold_pca3d_debiased_L37_run_20261204_165030_v2.png","file_type":"png","modified_time":"2026-12-04T18:03:53.7970822+08:00","view_rel_path":"view\/Gemma-3-TAIDE-12b-Chat-2602\/manifold_pca3d_debiased_L37_run_20261204_165030_v2.png"},
+    {"model_name":"Gemma-3-TAIDE-12b-Chat-2602","experiment_item":"manifold_umap3d","experiment_base":"manifold_umap3d","layer":"L44","run_batch_id":"run_20261203_220957","run_batch_tag":"gemma","run_batch_folder":"run_20261203_220957_gemma","file_name":"manifold_umap3d_L44_run_20261203_220957_gemma.png","file_type":"png","modified_time":"2026-12-03T23:02:25.7945019+08:00","view_rel_path":"view\/Gemma-3-TAIDE-12b-Chat-2602\/manifold_umap3d_L44_run_20261203_220957_gemma.png"},
+    {"model_name":"Gemma-3-TAIDE-12b-Chat-2602","experiment_item":"manifold_umap3d","experiment_base":"manifold_umap3d","layer":"L37","run_batch_id":"run_20261204_165030","run_batch_tag":"v2","run_batch_folder":"run_20261204_165030_v2","file_name":"manifold_umap3d_L37_run_20261204_165030_v2.png","file_type":"png","modified_time":"2026-12-04T18:03:51.7284282+08:00","view_rel_path":"view\/Gemma-3-TAIDE-12b-Chat-2602\/manifold_umap3d_L37_run_20261204_165030_v2.png"},
+    {"model_name":"Gemma-3-TAIDE-12b-Chat-2602","experiment_item":"manifold_umap3d_debiased","experiment_base":"manifold_umap3d","layer":"L42","run_batch_id":"run_20261203_220957","run_batch_tag":"gemma","run_batch_folder":"run_20261203_220957_gemma","file_name":"manifold_umap3d_debiased_L42_run_20261203_220957_gemma.png","file_type":"png","modified_time":"2026-12-03T23:02:24.4398004+08:00","view_rel_path":"view\/Gemma-3-TAIDE-12b-Chat-2602\/manifold_umap3d_debiased_L42_run_20261203_220957_gemma.png"},
+    {"model_name":"Gemma-3-TAIDE-12b-Chat-2602","experiment_item":"manifold_umap3d_debiased","experiment_base":"manifold_umap3d","layer":"L37","run_batch_id":"run_20261204_165030","run_batch_tag":"v2","run_batch_folder":"run_20261204_165030_v2","file_name":"manifold_umap3d_debiased_L37_run_20261204_165030_v2.png","file_type":"png","modified_time":"2026-12-04T18:03:53.1854301+08:00","view_rel_path":"view\/Gemma-3-TAIDE-12b-Chat-2602\/manifold_umap3d_debiased_L37_run_20261204_165030_v2.png"},
+    {"model_name":"Llama-3.1-8B","experiment_item":"alignment_curves","experiment_base":"alignment_curves","layer":"","run_batch_id":"run_20261203_230801","run_batch_tag":"llma","run_batch_folder":"run_20261203_230801_llma","file_name":"alignment_curves_run_20261203_230801_llma.png","file_type":"png","modified_time":"2026-12-03T23:18:47.1571999+08:00","view_rel_path":"view\/Llama-3.1-8B\/alignment_curves_run_20261203_230801_llma.png"},
+    {"model_name":"Llama-3.1-8B","experiment_item":"manifold_pca3d","experiment_base":"manifold_pca3d","layer":"L30","run_batch_id":"run_20261203_230801","run_batch_tag":"llma","run_batch_folder":"run_20261203_230801_llma","file_name":"manifold_pca3d_L30_run_20261203_230801_llma.png","file_type":"png","modified_time":"2026-12-03T23:18:48.2642106+08:00","view_rel_path":"view\/Llama-3.1-8B\/manifold_pca3d_L30_run_20261203_230801_llma.png"},
+    {"model_name":"Llama-3.1-8B","experiment_item":"manifold_pca3d_debiased","experiment_base":"manifold_pca3d","layer":"L4","run_batch_id":"run_20261203_230801","run_batch_tag":"llma","run_batch_folder":"run_20261203_230801_llma","file_name":"manifold_pca3d_debiased_L4_run_20261203_230801_llma.png","file_type":"png","modified_time":"2026-12-03T23:18:49.7541097+08:00","view_rel_path":"view\/Llama-3.1-8B\/manifold_pca3d_debiased_L4_run_20261203_230801_llma.png"},
+    {"model_name":"Llama-3.1-8B","experiment_item":"manifold_umap3d","experiment_base":"manifold_umap3d","layer":"L30","run_batch_id":"run_20261203_230801","run_batch_tag":"llma","run_batch_folder":"run_20261203_230801_llma","file_name":"manifold_umap3d_L30_run_20261203_230801_llma.png","file_type":"png","modified_time":"2026-12-03T23:18:48.9433485+08:00","view_rel_path":"view\/Llama-3.1-8B\/manifold_umap3d_L30_run_20261203_230801_llma.png"},
+    {"model_name":"Llama-3.1-8B","experiment_item":"manifold_umap3d_debiased","experiment_base":"manifold_umap3d","layer":"L4","run_batch_id":"run_20261203_230801","run_batch_tag":"llma","run_batch_folder":"run_20261203_230801_llma","file_name":"manifold_umap3d_debiased_L4_run_20261203_230801_llma.png","file_type":"png","modified_time":"2026-12-03T23:18:49.3790718+08:00","view_rel_path":"view\/Llama-3.1-8B\/manifold_umap3d_debiased_L4_run_20261203_230801_llma.png"},
+    {"model_name":"Llama-3.1-8B-Instruct","experiment_item":"alignment_curves","experiment_base":"alignment_curves","layer":"","run_batch_id":"run_20261203_230801","run_batch_tag":"llma","run_batch_folder":"run_20261203_230801_llma","file_name":"alignment_curves_run_20261203_230801_llma.png","file_type":"png","modified_time":"2026-12-03T23:18:44.1241961+08:00","view_rel_path":"view\/Llama-3.1-8B-Instruct\/alignment_curves_run_20261203_230801_llma.png"},
+    {"model_name":"Llama-3.1-8B-Instruct","experiment_item":"alignment_curves","experiment_base":"alignment_curves","layer":"","run_batch_id":"run_20261204_163136","run_batch_tag":"v2","run_batch_folder":"run_20261204_163136_v2","file_name":"alignment_curves_run_20261204_163136_v2.png","file_type":"png","modified_time":"2026-12-04T16:57:45.069299+08:00","view_rel_path":"view\/Llama-3.1-8B-Instruct\/alignment_curves_run_20261204_163136_v2.png"},
+    {"model_name":"Llama-3.1-8B-Instruct","experiment_item":"alignment_heatmap","experiment_base":"alignment_heatmap","layer":"","run_batch_id":"run_20261204_163136","run_batch_tag":"v2","run_batch_folder":"run_20261204_163136_v2","file_name":"alignment_heatmap_run_20261204_163136_v2.png","file_type":"png","modified_time":"2026-12-04T16:57:48.809479+08:00","view_rel_path":"view\/Llama-3.1-8B-Instruct\/alignment_heatmap_run_20261204_163136_v2.png"},
+    {"model_name":"Llama-3.1-8B-Instruct","experiment_item":"manifold_pca3d","experiment_base":"manifold_pca3d","layer":"L30","run_batch_id":"run_20261203_230801","run_batch_tag":"llma","run_batch_folder":"run_20261203_230801_llma","file_name":"manifold_pca3d_L30_run_20261203_230801_llma.png","file_type":"png","modified_time":"2026-12-03T23:18:45.4319679+08:00","view_rel_path":"view\/Llama-3.1-8B-Instruct\/manifold_pca3d_L30_run_20261203_230801_llma.png"},
+    {"model_name":"Llama-3.1-8B-Instruct","experiment_item":"manifold_pca3d","experiment_base":"manifold_pca3d","layer":"L31","run_batch_id":"run_20261204_163136","run_batch_tag":"v2","run_batch_folder":"run_20261204_163136_v2","file_name":"manifold_pca3d_L31_run_20261204_163136_v2.png","file_type":"png","modified_time":"2026-12-04T16:57:45.404533+08:00","view_rel_path":"view\/Llama-3.1-8B-Instruct\/manifold_pca3d_L31_run_20261204_163136_v2.png"},
+    {"model_name":"Llama-3.1-8B-Instruct","experiment_item":"manifold_pca3d_debiased","experiment_base":"manifold_pca3d","layer":"L10","run_batch_id":"run_20261203_230801","run_batch_tag":"llma","run_batch_folder":"run_20261203_230801_llma","file_name":"manifold_pca3d_debiased_L10_run_20261203_230801_llma.png","file_type":"png","modified_time":"2026-12-03T23:18:44.468302+08:00","view_rel_path":"view\/Llama-3.1-8B-Instruct\/manifold_pca3d_debiased_L10_run_20261203_230801_llma.png"},
+    {"model_name":"Llama-3.1-8B-Instruct","experiment_item":"manifold_pca3d_debiased","experiment_base":"manifold_pca3d","layer":"L31","run_batch_id":"run_20261204_163136","run_batch_tag":"v2","run_batch_folder":"run_20261204_163136_v2","file_name":"manifold_pca3d_debiased_L31_run_20261204_163136_v2.png","file_type":"png","modified_time":"2026-12-04T16:57:46.2586267+08:00","view_rel_path":"view\/Llama-3.1-8B-Instruct\/manifold_pca3d_debiased_L31_run_20261204_163136_v2.png"},
+    {"model_name":"Llama-3.1-8B-Instruct","experiment_item":"manifold_umap3d","experiment_base":"manifold_umap3d","layer":"L30","run_batch_id":"run_20261203_230801","run_batch_tag":"llma","run_batch_folder":"run_20261203_230801_llma","file_name":"manifold_umap3d_L30_run_20261203_230801_llma.png","file_type":"png","modified_time":"2026-12-03T23:18:46.5068411+08:00","view_rel_path":"view\/Llama-3.1-8B-Instruct\/manifold_umap3d_L30_run_20261203_230801_llma.png"},
+    {"model_name":"Llama-3.1-8B-Instruct","experiment_item":"manifold_umap3d","experiment_base":"manifold_umap3d","layer":"L31","run_batch_id":"run_20261204_163136","run_batch_tag":"v2","run_batch_folder":"run_20261204_163136_v2","file_name":"manifold_umap3d_L31_run_20261204_163136_v2.png","file_type":"png","modified_time":"2026-12-04T16:57:47.1679053+08:00","view_rel_path":"view\/Llama-3.1-8B-Instruct\/manifold_umap3d_L31_run_20261204_163136_v2.png"},
+    {"model_name":"Llama-3.1-8B-Instruct","experiment_item":"manifold_umap3d_debiased","experiment_base":"manifold_umap3d","layer":"L10","run_batch_id":"run_20261203_230801","run_batch_tag":"llma","run_batch_folder":"run_20261203_230801_llma","file_name":"manifold_umap3d_debiased_L10_run_20261203_230801_llma.png","file_type":"png","modified_time":"2026-12-03T23:18:45.8149623+08:00","view_rel_path":"view\/Llama-3.1-8B-Instruct\/manifold_umap3d_debiased_L10_run_20261203_230801_llma.png"},
+    {"model_name":"Llama-3.1-8B-Instruct","experiment_item":"manifold_umap3d_debiased","experiment_base":"manifold_umap3d","layer":"L31","run_batch_id":"run_20261204_163136","run_batch_tag":"v2","run_batch_folder":"run_20261204_163136_v2","file_name":"manifold_umap3d_debiased_L31_run_20261204_163136_v2.png","file_type":"png","modified_time":"2026-12-04T16:57:47.9655141+08:00","view_rel_path":"view\/Llama-3.1-8B-Instruct\/manifold_umap3d_debiased_L31_run_20261204_163136_v2.png"},
+    {"model_name":"Llama-3.2-3B","experiment_item":"alignment_curves","experiment_base":"alignment_curves","layer":"","run_batch_id":"run_20261203_230801","run_batch_tag":"llma","run_batch_folder":"run_20261203_230801_llma","file_name":"alignment_curves_run_20261203_230801_llma.png","file_type":"png","modified_time":"2026-12-03T23:18:37.6601796+08:00","view_rel_path":"view\/Llama-3.2-3B\/alignment_curves_run_20261203_230801_llma.png"},
+    {"model_name":"Llama-3.2-3B","experiment_item":"manifold_pca3d","experiment_base":"manifold_pca3d","layer":"L27","run_batch_id":"run_20261203_230801","run_batch_tag":"llma","run_batch_folder":"run_20261203_230801_llma","file_name":"manifold_pca3d_L27_run_20261203_230801_llma.png","file_type":"png","modified_time":"2026-12-03T23:18:37.2182876+08:00","view_rel_path":"view\/Llama-3.2-3B\/manifold_pca3d_L27_run_20261203_230801_llma.png"},
+    {"model_name":"Llama-3.2-3B","experiment_item":"manifold_pca3d_debiased","experiment_base":"manifold_pca3d","layer":"L27","run_batch_id":"run_20261203_230801","run_batch_tag":"llma","run_batch_folder":"run_20261203_230801_llma","file_name":"manifold_pca3d_debiased_L27_run_20261203_230801_llma.png","file_type":"png","modified_time":"2026-12-03T23:18:40.400231+08:00","view_rel_path":"view\/Llama-3.2-3B\/manifold_pca3d_debiased_L27_run_20261203_230801_llma.png"},
+    {"model_name":"Llama-3.2-3B","experiment_item":"manifold_umap3d","experiment_base":"manifold_umap3d","layer":"L27","run_batch_id":"run_20261203_230801","run_batch_tag":"llma","run_batch_folder":"run_20261203_230801_llma","file_name":"manifold_umap3d_L27_run_20261203_230801_llma.png","file_type":"png","modified_time":"2026-12-03T23:18:39.1180504+08:00","view_rel_path":"view\/Llama-3.2-3B\/manifold_umap3d_L27_run_20261203_230801_llma.png"},
+    {"model_name":"Llama-3.2-3B","experiment_item":"manifold_umap3d_debiased","experiment_base":"manifold_umap3d","layer":"L27","run_batch_id":"run_20261203_230801","run_batch_tag":"llma","run_batch_folder":"run_20261203_230801_llma","file_name":"manifold_umap3d_debiased_L27_run_20261203_230801_llma.png","file_type":"png","modified_time":"2026-12-03T23:18:39.6672233+08:00","view_rel_path":"view\/Llama-3.2-3B\/manifold_umap3d_debiased_L27_run_20261203_230801_llma.png"},
+    {"model_name":"Llama-3.2-3B-Instruct","experiment_item":"alignment_curves","experiment_base":"alignment_curves","layer":"","run_batch_id":"run_20261203_230801","run_batch_tag":"llma","run_batch_folder":"run_20261203_230801_llma","file_name":"alignment_curves_run_20261203_230801_llma.png","file_type":"png","modified_time":"2026-12-03T23:18:41.2787742+08:00","view_rel_path":"view\/Llama-3.2-3B-Instruct\/alignment_curves_run_20261203_230801_llma.png"},
+    {"model_name":"Llama-3.2-3B-Instruct","experiment_item":"manifold_pca3d","experiment_base":"manifold_pca3d","layer":"L27","run_batch_id":"run_20261203_230801","run_batch_tag":"llma","run_batch_folder":"run_20261203_230801_llma","file_name":"manifold_pca3d_L27_run_20261203_230801_llma.png","file_type":"png","modified_time":"2026-12-03T23:18:40.8563821+08:00","view_rel_path":"view\/Llama-3.2-3B-Instruct\/manifold_pca3d_L27_run_20261203_230801_llma.png"},
+    {"model_name":"Llama-3.2-3B-Instruct","experiment_item":"manifold_pca3d_debiased","experiment_base":"manifold_pca3d","layer":"L6","run_batch_id":"run_20261203_230801","run_batch_tag":"llma","run_batch_folder":"run_20261203_230801_llma","file_name":"manifold_pca3d_debiased_L6_run_20261203_230801_llma.png","file_type":"png","modified_time":"2026-12-03T23:18:42.8439167+08:00","view_rel_path":"view\/Llama-3.2-3B-Instruct\/manifold_pca3d_debiased_L6_run_20261203_230801_llma.png"},
+    {"model_name":"Llama-3.2-3B-Instruct","experiment_item":"manifold_umap3d","experiment_base":"manifold_umap3d","layer":"L27","run_batch_id":"run_20261203_230801","run_batch_tag":"llma","run_batch_folder":"run_20261203_230801_llma","file_name":"manifold_umap3d_L27_run_20261203_230801_llma.png","file_type":"png","modified_time":"2026-12-03T23:18:42.4089668+08:00","view_rel_path":"view\/Llama-3.2-3B-Instruct\/manifold_umap3d_L27_run_20261203_230801_llma.png"},
+    {"model_name":"Llama-3.2-3B-Instruct","experiment_item":"manifold_umap3d_debiased","experiment_base":"manifold_umap3d","layer":"L6","run_batch_id":"run_20261203_230801","run_batch_tag":"llma","run_batch_folder":"run_20261203_230801_llma","file_name":"manifold_umap3d_debiased_L6_run_20261203_230801_llma.png","file_type":"png","modified_time":"2026-12-03T23:18:43.4144863+08:00","view_rel_path":"view\/Llama-3.2-3B-Instruct\/manifold_umap3d_debiased_L6_run_20261203_230801_llma.png"},
+    {"model_name":"Mistral-7B-Instruct-v0.3","experiment_item":"alignment_curves","experiment_base":"alignment_curves","layer":"","run_batch_id":"run_20261203_232604","run_batch_tag":"mistral","run_batch_folder":"run_20261203_232604_mistral","file_name":"alignment_curves_run_20261203_232604_mistral.png","file_type":"png","modified_time":"2026-12-04T13:50:45.0168423+08:00","view_rel_path":"view\/Mistral-7B-Instruct-v0.3\/alignment_curves_run_20261203_232604_mistral.png"},
+    {"model_name":"Mistral-7B-Instruct-v0.3","experiment_item":"manifold_pca3d","experiment_base":"manifold_pca3d","layer":"L31","run_batch_id":"run_20261203_232604","run_batch_tag":"mistral","run_batch_folder":"run_20261203_232604_mistral","file_name":"manifold_pca3d_L31_run_20261203_232604_mistral.png","file_type":"png","modified_time":"2026-12-04T13:50:45.2277511+08:00","view_rel_path":"view\/Mistral-7B-Instruct-v0.3\/manifold_pca3d_L31_run_20261203_232604_mistral.png"},
+    {"model_name":"Mistral-7B-Instruct-v0.3","experiment_item":"manifold_pca3d_debiased","experiment_base":"manifold_pca3d","layer":"L31","run_batch_id":"run_20261203_232604","run_batch_tag":"mistral","run_batch_folder":"run_20261203_232604_mistral","file_name":"manifold_pca3d_debiased_L31_run_20261203_232604_mistral.png","file_type":"png","modified_time":"2026-12-04T13:50:46.0399694+08:00","view_rel_path":"view\/Mistral-7B-Instruct-v0.3\/manifold_pca3d_debiased_L31_run_20261203_232604_mistral.png"},
+    {"model_name":"Mistral-7B-Instruct-v0.3","experiment_item":"manifold_umap3d","experiment_base":"manifold_umap3d","layer":"L31","run_batch_id":"run_20261203_232604","run_batch_tag":"mistral","run_batch_folder":"run_20261203_232604_mistral","file_name":"manifold_umap3d_L31_run_20261203_232604_mistral.png","file_type":"png","modified_time":"2026-12-04T13:50:46.6577279+08:00","view_rel_path":"view\/Mistral-7B-Instruct-v0.3\/manifold_umap3d_L31_run_20261203_232604_mistral.png"},
+    {"model_name":"Mistral-7B-Instruct-v0.3","experiment_item":"manifold_umap3d_debiased","experiment_base":"manifold_umap3d","layer":"L31","run_batch_id":"run_20261203_232604","run_batch_tag":"mistral","run_batch_folder":"run_20261203_232604_mistral","file_name":"manifold_umap3d_debiased_L31_run_20261203_232604_mistral.png","file_type":"png","modified_time":"2026-12-04T13:50:47.4439276+08:00","view_rel_path":"view\/Mistral-7B-Instruct-v0.3\/manifold_umap3d_debiased_L31_run_20261203_232604_mistral.png"},
+    {"model_name":"Mistral-7B-v0.3","experiment_item":"alignment_curves","experiment_base":"alignment_curves","layer":"","run_batch_id":"run_20261203_232604","run_batch_tag":"mistral","run_batch_folder":"run_20261203_232604_mistral","file_name":"alignment_curves_run_20261203_232604_mistral.png","file_type":"png","modified_time":"2026-12-04T13:50:42.2250549+08:00","view_rel_path":"view\/Mistral-7B-v0.3\/alignment_curves_run_20261203_232604_mistral.png"},
+    {"model_name":"Mistral-7B-v0.3","experiment_item":"manifold_pca3d","experiment_base":"manifold_pca3d","layer":"L7","run_batch_id":"run_20261203_232604","run_batch_tag":"mistral","run_batch_folder":"run_20261203_232604_mistral","file_name":"manifold_pca3d_L7_run_20261203_232604_mistral.png","file_type":"png","modified_time":"2026-12-04T13:50:44.1737886+08:00","view_rel_path":"view\/Mistral-7B-v0.3\/manifold_pca3d_L7_run_20261203_232604_mistral.png"},
+    {"model_name":"Mistral-7B-v0.3","experiment_item":"manifold_pca3d_debiased","experiment_base":"manifold_pca3d","layer":"L31","run_batch_id":"run_20261203_232604","run_batch_tag":"mistral","run_batch_folder":"run_20261203_232604_mistral","file_name":"manifold_pca3d_debiased_L31_run_20261203_232604_mistral.png","file_type":"png","modified_time":"2026-12-04T13:50:43.5329835+08:00","view_rel_path":"view\/Mistral-7B-v0.3\/manifold_pca3d_debiased_L31_run_20261203_232604_mistral.png"},
+    {"model_name":"Mistral-7B-v0.3","experiment_item":"manifold_umap3d","experiment_base":"manifold_umap3d","layer":"L7","run_batch_id":"run_20261203_232604","run_batch_tag":"mistral","run_batch_folder":"run_20261203_232604_mistral","file_name":"manifold_umap3d_L7_run_20261203_232604_mistral.png","file_type":"png","modified_time":"2026-12-04T13:50:42.8897494+08:00","view_rel_path":"view\/Mistral-7B-v0.3\/manifold_umap3d_L7_run_20261203_232604_mistral.png"},
+    {"model_name":"Mistral-7B-v0.3","experiment_item":"manifold_umap3d_debiased","experiment_base":"manifold_umap3d","layer":"L31","run_batch_id":"run_20261203_232604","run_batch_tag":"mistral","run_batch_folder":"run_20261203_232604_mistral","file_name":"manifold_umap3d_debiased_L31_run_20261203_232604_mistral.png","file_type":"png","modified_time":"2026-12-04T13:50:44.5590604+08:00","view_rel_path":"view\/Mistral-7B-v0.3\/manifold_umap3d_debiased_L31_run_20261203_232604_mistral.png"},
+    {"model_name":"Mistral-Small-24B-Base-2501","experiment_item":"alignment_curves","experiment_base":"alignment_curves","layer":"","run_batch_id":"run_20261203_232604","run_batch_tag":"mistral","run_batch_folder":"run_20261203_232604_mistral","file_name":"alignment_curves_run_20261203_232604_mistral.png","file_type":"png","modified_time":"2026-12-04T13:50:37.0437536+08:00","view_rel_path":"view\/Mistral-Small-24B-Base-2501\/alignment_curves_run_20261203_232604_mistral.png"},
+    {"model_name":"Mistral-Small-24B-Base-2501","experiment_item":"alignment_curves","experiment_base":"alignment_curves","layer":"","run_batch_id":"run_20261204_165030","run_batch_tag":"v2","run_batch_folder":"run_20261204_165030_v2","file_name":"alignment_curves_run_20261204_165030_v2.png","file_type":"png","modified_time":"2026-12-04T18:03:55.1405365+08:00","view_rel_path":"view\/Mistral-Small-24B-Base-2501\/alignment_curves_run_20261204_165030_v2.png"},
+    {"model_name":"Mistral-Small-24B-Base-2501","experiment_item":"alignment_heatmap","experiment_base":"alignment_heatmap","layer":"","run_batch_id":"run_20261204_165030","run_batch_tag":"v2","run_batch_folder":"run_20261204_165030_v2","file_name":"alignment_heatmap_run_20261204_165030_v2.png","file_type":"png","modified_time":"2026-12-04T18:03:58.2071733+08:00","view_rel_path":"view\/Mistral-Small-24B-Base-2501\/alignment_heatmap_run_20261204_165030_v2.png"},
+    {"model_name":"Mistral-Small-24B-Base-2501","experiment_item":"manifold_pca3d","experiment_base":"manifold_pca3d","layer":"L39","run_batch_id":"run_20261203_232604","run_batch_tag":"mistral","run_batch_folder":"run_20261203_232604_mistral","file_name":"manifold_pca3d_L39_run_20261203_232604_mistral.png","file_type":"png","modified_time":"2026-12-04T13:50:38.3903788+08:00","view_rel_path":"view\/Mistral-Small-24B-Base-2501\/manifold_pca3d_L39_run_20261203_232604_mistral.png"},
+    {"model_name":"Mistral-Small-24B-Base-2501","experiment_item":"manifold_pca3d","experiment_base":"manifold_pca3d","layer":"L39","run_batch_id":"run_20261204_165030","run_batch_tag":"v2","run_batch_folder":"run_20261204_165030_v2","file_name":"manifold_pca3d_L39_run_20261204_165030_v2.png","file_type":"png","modified_time":"2026-12-04T18:03:56.804397+08:00","view_rel_path":"view\/Mistral-Small-24B-Base-2501\/manifold_pca3d_L39_run_20261204_165030_v2.png"},
+    {"model_name":"Mistral-Small-24B-Base-2501","experiment_item":"manifold_pca3d_debiased","experiment_base":"manifold_pca3d","layer":"L39","run_batch_id":"run_20261203_232604","run_batch_tag":"mistral","run_batch_folder":"run_20261203_232604_mistral","file_name":"manifold_pca3d_debiased_L39_run_20261203_232604_mistral.png","file_type":"png","modified_time":"2026-12-04T13:50:38.8139465+08:00","view_rel_path":"view\/Mistral-Small-24B-Base-2501\/manifold_pca3d_debiased_L39_run_20261203_232604_mistral.png"},
+    {"model_name":"Mistral-Small-24B-Base-2501","experiment_item":"manifold_pca3d_debiased","experiment_base":"manifold_pca3d","layer":"L39","run_batch_id":"run_20261204_165030","run_batch_tag":"v2","run_batch_folder":"run_20261204_165030_v2","file_name":"manifold_pca3d_debiased_L39_run_20261204_165030_v2.png","file_type":"png","modified_time":"2026-12-04T18:03:57.2440202+08:00","view_rel_path":"view\/Mistral-Small-24B-Base-2501\/manifold_pca3d_debiased_L39_run_20261204_165030_v2.png"},
+    {"model_name":"Mistral-Small-24B-Base-2501","experiment_item":"manifold_umap3d","experiment_base":"manifold_umap3d","layer":"L39","run_batch_id":"run_20261203_232604","run_batch_tag":"mistral","run_batch_folder":"run_20261203_232604_mistral","file_name":"manifold_umap3d_L39_run_20261203_232604_mistral.png","file_type":"png","modified_time":"2026-12-04T13:50:39.4406616+08:00","view_rel_path":"view\/Mistral-Small-24B-Base-2501\/manifold_umap3d_L39_run_20261203_232604_mistral.png"},
+    {"model_name":"Mistral-Small-24B-Base-2501","experiment_item":"manifold_umap3d","experiment_base":"manifold_umap3d","layer":"L39","run_batch_id":"run_20261204_165030","run_batch_tag":"v2","run_batch_folder":"run_20261204_165030_v2","file_name":"manifold_umap3d_L39_run_20261204_165030_v2.png","file_type":"png","modified_time":"2026-12-04T18:03:57.8273225+08:00","view_rel_path":"view\/Mistral-Small-24B-Base-2501\/manifold_umap3d_L39_run_20261204_165030_v2.png"},
+    {"model_name":"Mistral-Small-24B-Base-2501","experiment_item":"manifold_umap3d_debiased","experiment_base":"manifold_umap3d","layer":"L39","run_batch_id":"run_20261203_232604","run_batch_tag":"mistral","run_batch_folder":"run_20261203_232604_mistral","file_name":"manifold_umap3d_debiased_L39_run_20261203_232604_mistral.png","file_type":"png","modified_time":"2026-12-04T13:50:39.0801565+08:00","view_rel_path":"view\/Mistral-Small-24B-Base-2501\/manifold_umap3d_debiased_L39_run_20261203_232604_mistral.png"},
+    {"model_name":"Mistral-Small-24B-Base-2501","experiment_item":"manifold_umap3d_debiased","experiment_base":"manifold_umap3d","layer":"L39","run_batch_id":"run_20261204_165030","run_batch_tag":"v2","run_batch_folder":"run_20261204_165030_v2","file_name":"manifold_umap3d_debiased_L39_run_20261204_165030_v2.png","file_type":"png","modified_time":"2026-12-04T18:03:57.4746333+08:00","view_rel_path":"view\/Mistral-Small-24B-Base-2501\/manifold_umap3d_debiased_L39_run_20261204_165030_v2.png"},
+    {"model_name":"Mistral-Small-24B-Instruct-2501","experiment_item":"alignment_curves","experiment_base":"alignment_curves","layer":"","run_batch_id":"run_20261203_232604","run_batch_tag":"mistral","run_batch_folder":"run_20261203_232604_mistral","file_name":"alignment_curves_run_20261203_232604_mistral.png","file_type":"png","modified_time":"2026-12-04T13:50:39.8047283+08:00","view_rel_path":"view\/Mistral-Small-24B-Instruct-2501\/alignment_curves_run_20261203_232604_mistral.png"},
+    {"model_name":"Mistral-Small-24B-Instruct-2501","experiment_item":"alignment_curves","experiment_base":"alignment_curves","layer":"","run_batch_id":"run_20261204_165030","run_batch_tag":"v2","run_batch_folder":"run_20261204_165030_v2","file_name":"alignment_curves_run_20261204_165030_v2.png","file_type":"png","modified_time":"2026-12-04T18:03:58.7312833+08:00","view_rel_path":"view\/Mistral-Small-24B-Instruct-2501\/alignment_curves_run_20261204_165030_v2.png"},
+    {"model_name":"Mistral-Small-24B-Instruct-2501","experiment_item":"alignment_heatmap","experiment_base":"alignment_heatmap","layer":"","run_batch_id":"run_20261204_165030","run_batch_tag":"v2","run_batch_folder":"run_20261204_165030_v2","file_name":"alignment_heatmap_run_20261204_165030_v2.png","file_type":"png","modified_time":"2026-12-04T18:04:01.9385855+08:00","view_rel_path":"view\/Mistral-Small-24B-Instruct-2501\/alignment_heatmap_run_20261204_165030_v2.png"},
+    {"model_name":"Mistral-Small-24B-Instruct-2501","experiment_item":"manifold_pca3d","experiment_base":"manifold_pca3d","layer":"L39","run_batch_id":"run_20261203_232604","run_batch_tag":"mistral","run_batch_folder":"run_20261203_232604_mistral","file_name":"manifold_pca3d_L39_run_20261203_232604_mistral.png","file_type":"png","modified_time":"2026-12-04T13:50:41.0432336+08:00","view_rel_path":"view\/Mistral-Small-24B-Instruct-2501\/manifold_pca3d_L39_run_20261203_232604_mistral.png"},
+    {"model_name":"Mistral-Small-24B-Instruct-2501","experiment_item":"manifold_pca3d","experiment_base":"manifold_pca3d","layer":"L39","run_batch_id":"run_20261204_165030","run_batch_tag":"v2","run_batch_folder":"run_20261204_165030_v2","file_name":"manifold_pca3d_L39_run_20261204_165030_v2.png","file_type":"png","modified_time":"2026-12-04T18:04:00.4094844+08:00","view_rel_path":"view\/Mistral-Small-24B-Instruct-2501\/manifold_pca3d_L39_run_20261204_165030_v2.png"},
+    {"model_name":"Mistral-Small-24B-Instruct-2501","experiment_item":"manifold_pca3d_debiased","experiment_base":"manifold_pca3d","layer":"L39","run_batch_id":"run_20261203_232604","run_batch_tag":"mistral","run_batch_folder":"run_20261203_232604_mistral","file_name":"manifold_pca3d_debiased_L39_run_20261203_232604_mistral.png","file_type":"png","modified_time":"2026-12-04T13:50:41.3708912+08:00","view_rel_path":"view\/Mistral-Small-24B-Instruct-2501\/manifold_pca3d_debiased_L39_run_20261203_232604_mistral.png"},
+    {"model_name":"Mistral-Small-24B-Instruct-2501","experiment_item":"manifold_pca3d_debiased","experiment_base":"manifold_pca3d","layer":"L39","run_batch_id":"run_20261204_165030","run_batch_tag":"v2","run_batch_folder":"run_20261204_165030_v2","file_name":"manifold_pca3d_debiased_L39_run_20261204_165030_v2.png","file_type":"png","modified_time":"2026-12-04T18:04:00.8732238+08:00","view_rel_path":"view\/Mistral-Small-24B-Instruct-2501\/manifold_pca3d_debiased_L39_run_20261204_165030_v2.png"},
+    {"model_name":"Mistral-Small-24B-Instruct-2501","experiment_item":"manifold_umap3d","experiment_base":"manifold_umap3d","layer":"L39","run_batch_id":"run_20261203_232604","run_batch_tag":"mistral","run_batch_folder":"run_20261203_232604_mistral","file_name":"manifold_umap3d_L39_run_20261203_232604_mistral.png","file_type":"png","modified_time":"2026-12-04T13:50:41.8519395+08:00","view_rel_path":"view\/Mistral-Small-24B-Instruct-2501\/manifold_umap3d_L39_run_20261203_232604_mistral.png"},
+    {"model_name":"Mistral-Small-24B-Instruct-2501","experiment_item":"manifold_umap3d","experiment_base":"manifold_umap3d","layer":"L39","run_batch_id":"run_20261204_165030","run_batch_tag":"v2","run_batch_folder":"run_20261204_165030_v2","file_name":"manifold_umap3d_L39_run_20261204_165030_v2.png","file_type":"png","modified_time":"2026-12-04T18:04:01.5410661+08:00","view_rel_path":"view\/Mistral-Small-24B-Instruct-2501\/manifold_umap3d_L39_run_20261204_165030_v2.png"},
+    {"model_name":"Mistral-Small-24B-Instruct-2501","experiment_item":"manifold_umap3d_debiased","experiment_base":"manifold_umap3d","layer":"L39","run_batch_id":"run_20261203_232604","run_batch_tag":"mistral","run_batch_folder":"run_20261203_232604_mistral","file_name":"manifold_umap3d_debiased_L39_run_20261203_232604_mistral.png","file_type":"png","modified_time":"2026-12-04T13:50:41.5582344+08:00","view_rel_path":"view\/Mistral-Small-24B-Instruct-2501\/manifold_umap3d_debiased_L39_run_20261203_232604_mistral.png"},
+    {"model_name":"Mistral-Small-24B-Instruct-2501","experiment_item":"manifold_umap3d_debiased","experiment_base":"manifold_umap3d","layer":"L39","run_batch_id":"run_20261204_165030","run_batch_tag":"v2","run_batch_folder":"run_20261204_165030_v2","file_name":"manifold_umap3d_debiased_L39_run_20261204_165030_v2.png","file_type":"png","modified_time":"2026-12-04T18:04:01.1421808+08:00","view_rel_path":"view\/Mistral-Small-24B-Instruct-2501\/manifold_umap3d_debiased_L39_run_20261204_165030_v2.png"},
+    {"model_name":"Qwen2.5-Coder-14B","experiment_item":"alignment_curves","experiment_base":"alignment_curves","layer":"","run_batch_id":"run_20261204_142634","run_batch_tag":"qwen_coder","run_batch_folder":"run_20261204_142634_qwen_coder","file_name":"alignment_curves_run_20261204_142634_qwen_coder.png","file_type":"png","modified_time":"2026-12-04T14:47:41.6806677+08:00","view_rel_path":"view\/Qwen2.5-Coder-14B\/alignment_curves_run_20261204_142634_qwen_coder.png"},
+    {"model_name":"Qwen2.5-Coder-14B","experiment_item":"manifold_pca3d","experiment_base":"manifold_pca3d","layer":"L1","run_batch_id":"run_20261204_142634","run_batch_tag":"qwen_coder","run_batch_folder":"run_20261204_142634_qwen_coder","file_name":"manifold_pca3d_L1_run_20261204_142634_qwen_coder.png","file_type":"png","modified_time":"2026-12-04T14:47:43.5812308+08:00","view_rel_path":"view\/Qwen2.5-Coder-14B\/manifold_pca3d_L1_run_20261204_142634_qwen_coder.png"},
+    {"model_name":"Qwen2.5-Coder-14B","experiment_item":"manifold_pca3d_debiased","experiment_base":"manifold_pca3d","layer":"L46","run_batch_id":"run_20261204_142634","run_batch_tag":"qwen_coder","run_batch_folder":"run_20261204_142634_qwen_coder","file_name":"manifold_pca3d_debiased_L46_run_20261204_142634_qwen_coder.png","file_type":"png","modified_time":"2026-12-04T14:47:43.2825161+08:00","view_rel_path":"view\/Qwen2.5-Coder-14B\/manifold_pca3d_debiased_L46_run_20261204_142634_qwen_coder.png"},
+    {"model_name":"Qwen2.5-Coder-14B","experiment_item":"manifold_umap3d","experiment_base":"manifold_umap3d","layer":"L1","run_batch_id":"run_20261204_142634","run_batch_tag":"qwen_coder","run_batch_folder":"run_20261204_142634_qwen_coder","file_name":"manifold_umap3d_L1_run_20261204_142634_qwen_coder.png","file_type":"png","modified_time":"2026-12-04T14:47:42.0638371+08:00","view_rel_path":"view\/Qwen2.5-Coder-14B\/manifold_umap3d_L1_run_20261204_142634_qwen_coder.png"},
+    {"model_name":"Qwen2.5-Coder-14B","experiment_item":"manifold_umap3d_debiased","experiment_base":"manifold_umap3d","layer":"L46","run_batch_id":"run_20261204_142634","run_batch_tag":"qwen_coder","run_batch_folder":"run_20261204_142634_qwen_coder","file_name":"manifold_umap3d_debiased_L46_run_20261204_142634_qwen_coder.png","file_type":"png","modified_time":"2026-12-04T14:47:44.0943207+08:00","view_rel_path":"view\/Qwen2.5-Coder-14B\/manifold_umap3d_debiased_L46_run_20261204_142634_qwen_coder.png"},
+    {"model_name":"Qwen2.5-Coder-14B-Instruct","experiment_item":"alignment_curves","experiment_base":"alignment_curves","layer":"","run_batch_id":"run_20261204_142634","run_batch_tag":"qwen_coder","run_batch_folder":"run_20261204_142634_qwen_coder","file_name":"alignment_curves_run_20261204_142634_qwen_coder.png","file_type":"png","modified_time":"2026-12-04T14:47:47.5369575+08:00","view_rel_path":"view\/Qwen2.5-Coder-14B-Instruct\/alignment_curves_run_20261204_142634_qwen_coder.png"},
+    {"model_name":"Qwen2.5-Coder-14B-Instruct","experiment_item":"alignment_curves","experiment_base":"alignment_curves","layer":"","run_batch_id":"run_20261204_165030","run_batch_tag":"v2","run_batch_folder":"run_20261204_165030_v2","file_name":"alignment_curves_run_20261204_165030_v2.png","file_type":"png","modified_time":"2026-12-04T18:04:03.0547072+08:00","view_rel_path":"view\/Qwen2.5-Coder-14B-Instruct\/alignment_curves_run_20261204_165030_v2.png"},
+    {"model_name":"Qwen2.5-Coder-14B-Instruct","experiment_item":"alignment_heatmap","experiment_base":"alignment_heatmap","layer":"","run_batch_id":"run_20261204_165030","run_batch_tag":"v2","run_batch_folder":"run_20261204_165030_v2","file_name":"alignment_heatmap_run_20261204_165030_v2.png","file_type":"png","modified_time":"2026-12-04T18:04:07.8271288+08:00","view_rel_path":"view\/Qwen2.5-Coder-14B-Instruct\/alignment_heatmap_run_20261204_165030_v2.png"},
+    {"model_name":"Qwen2.5-Coder-14B-Instruct","experiment_item":"manifold_pca3d","experiment_base":"manifold_pca3d","layer":"L8","run_batch_id":"run_20261204_142634","run_batch_tag":"qwen_coder","run_batch_folder":"run_20261204_142634_qwen_coder","file_name":"manifold_pca3d_L8_run_20261204_142634_qwen_coder.png","file_type":"png","modified_time":"2026-12-04T14:47:48.2165266+08:00","view_rel_path":"view\/Qwen2.5-Coder-14B-Instruct\/manifold_pca3d_L8_run_20261204_142634_qwen_coder.png"},
+    {"model_name":"Qwen2.5-Coder-14B-Instruct","experiment_item":"manifold_pca3d","experiment_base":"manifold_pca3d","layer":"L47","run_batch_id":"run_20261204_165030","run_batch_tag":"v2","run_batch_folder":"run_20261204_165030_v2","file_name":"manifold_pca3d_L47_run_20261204_165030_v2.png","file_type":"png","modified_time":"2026-12-04T18:04:06.7856278+08:00","view_rel_path":"view\/Qwen2.5-Coder-14B-Instruct\/manifold_pca3d_L47_run_20261204_165030_v2.png"},
+    {"model_name":"Qwen2.5-Coder-14B-Instruct","experiment_item":"manifold_pca3d_debiased","experiment_base":"manifold_pca3d","layer":"L46","run_batch_id":"run_20261204_142634","run_batch_tag":"qwen_coder","run_batch_folder":"run_20261204_142634_qwen_coder","file_name":"manifold_pca3d_debiased_L46_run_20261204_142634_qwen_coder.png","file_type":"png","modified_time":"2026-12-04T14:47:49.2624375+08:00","view_rel_path":"view\/Qwen2.5-Coder-14B-Instruct\/manifold_pca3d_debiased_L46_run_20261204_142634_qwen_coder.png"},
+    {"model_name":"Qwen2.5-Coder-14B-Instruct","experiment_item":"manifold_pca3d_debiased","experiment_base":"manifold_pca3d","layer":"L47","run_batch_id":"run_20261204_165030","run_batch_tag":"v2","run_batch_folder":"run_20261204_165030_v2","file_name":"manifold_pca3d_debiased_L47_run_20261204_165030_v2.png","file_type":"png","modified_time":"2026-12-04T18:04:03.5545092+08:00","view_rel_path":"view\/Qwen2.5-Coder-14B-Instruct\/manifold_pca3d_debiased_L47_run_20261204_165030_v2.png"},
+    {"model_name":"Qwen2.5-Coder-14B-Instruct","experiment_item":"manifold_umap3d","experiment_base":"manifold_umap3d","layer":"L8","run_batch_id":"run_20261204_142634","run_batch_tag":"qwen_coder","run_batch_folder":"run_20261204_142634_qwen_coder","file_name":"manifold_umap3d_L8_run_20261204_142634_qwen_coder.png","file_type":"png","modified_time":"2026-12-04T14:47:49.0436682+08:00","view_rel_path":"view\/Qwen2.5-Coder-14B-Instruct\/manifold_umap3d_L8_run_20261204_142634_qwen_coder.png"},
+    {"model_name":"Qwen2.5-Coder-14B-Instruct","experiment_item":"manifold_umap3d","experiment_base":"manifold_umap3d","layer":"L47","run_batch_id":"run_20261204_165030","run_batch_tag":"v2","run_batch_folder":"run_20261204_165030_v2","file_name":"manifold_umap3d_L47_run_20261204_165030_v2.png","file_type":"png","modified_time":"2026-12-04T18:04:05.9974979+08:00","view_rel_path":"view\/Qwen2.5-Coder-14B-Instruct\/manifold_umap3d_L47_run_20261204_165030_v2.png"},
+    {"model_name":"Qwen2.5-Coder-14B-Instruct","experiment_item":"manifold_umap3d_debiased","experiment_base":"manifold_umap3d","layer":"L46","run_batch_id":"run_20261204_142634","run_batch_tag":"qwen_coder","run_batch_folder":"run_20261204_142634_qwen_coder","file_name":"manifold_umap3d_debiased_L46_run_20261204_142634_qwen_coder.png","file_type":"png","modified_time":"2026-12-04T14:47:49.8154698+08:00","view_rel_path":"view\/Qwen2.5-Coder-14B-Instruct\/manifold_umap3d_debiased_L46_run_20261204_142634_qwen_coder.png"},
+    {"model_name":"Qwen2.5-Coder-14B-Instruct","experiment_item":"manifold_umap3d_debiased","experiment_base":"manifold_umap3d","layer":"L47","run_batch_id":"run_20261204_165030","run_batch_tag":"v2","run_batch_folder":"run_20261204_165030_v2","file_name":"manifold_umap3d_debiased_L47_run_20261204_165030_v2.png","file_type":"png","modified_time":"2026-12-04T18:04:07.4109138+08:00","view_rel_path":"view\/Qwen2.5-Coder-14B-Instruct\/manifold_umap3d_debiased_L47_run_20261204_165030_v2.png"},
+    {"model_name":"Qwen2.5-Coder-3B","experiment_item":"alignment_curves","experiment_base":"alignment_curves","layer":"","run_batch_id":"run_20261204_142634","run_batch_tag":"qwen_coder","run_batch_folder":"run_20261204_142634_qwen_coder","file_name":"alignment_curves_run_20261204_142634_qwen_coder.png","file_type":"png","modified_time":"2026-12-04T14:47:53.4956466+08:00","view_rel_path":"view\/Qwen2.5-Coder-3B\/alignment_curves_run_20261204_142634_qwen_coder.png"},
+    {"model_name":"Qwen2.5-Coder-3B","experiment_item":"manifold_pca3d","experiment_base":"manifold_pca3d","layer":"L34","run_batch_id":"run_20261204_142634","run_batch_tag":"qwen_coder","run_batch_folder":"run_20261204_142634_qwen_coder","file_name":"manifold_pca3d_L34_run_20261204_142634_qwen_coder.png","file_type":"png","modified_time":"2026-12-04T14:47:55.1060613+08:00","view_rel_path":"view\/Qwen2.5-Coder-3B\/manifold_pca3d_L34_run_20261204_142634_qwen_coder.png"},
+    {"model_name":"Qwen2.5-Coder-3B","experiment_item":"manifold_pca3d_debiased","experiment_base":"manifold_pca3d","layer":"L34","run_batch_id":"run_20261204_142634","run_batch_tag":"qwen_coder","run_batch_folder":"run_20261204_142634_qwen_coder","file_name":"manifold_pca3d_debiased_L34_run_20261204_142634_qwen_coder.png","file_type":"png","modified_time":"2026-12-04T14:47:55.5271788+08:00","view_rel_path":"view\/Qwen2.5-Coder-3B\/manifold_pca3d_debiased_L34_run_20261204_142634_qwen_coder.png"},
+    {"model_name":"Qwen2.5-Coder-3B","experiment_item":"manifold_umap3d","experiment_base":"manifold_umap3d","layer":"L34","run_batch_id":"run_20261204_142634","run_batch_tag":"qwen_coder","run_batch_folder":"run_20261204_142634_qwen_coder","file_name":"manifold_umap3d_L34_run_20261204_142634_qwen_coder.png","file_type":"png","modified_time":"2026-12-04T14:47:54.9100039+08:00","view_rel_path":"view\/Qwen2.5-Coder-3B\/manifold_umap3d_L34_run_20261204_142634_qwen_coder.png"},
+    {"model_name":"Qwen2.5-Coder-3B","experiment_item":"manifold_umap3d_debiased","experiment_base":"manifold_umap3d","layer":"L34","run_batch_id":"run_20261204_142634","run_batch_tag":"qwen_coder","run_batch_folder":"run_20261204_142634_qwen_coder","file_name":"manifold_umap3d_debiased_L34_run_20261204_142634_qwen_coder.png","file_type":"png","modified_time":"2026-12-04T14:47:54.7039624+08:00","view_rel_path":"view\/Qwen2.5-Coder-3B\/manifold_umap3d_debiased_L34_run_20261204_142634_qwen_coder.png"},
+    {"model_name":"Qwen2.5-Coder-3B-Instruct","experiment_item":"alignment_curves","experiment_base":"alignment_curves","layer":"","run_batch_id":"run_20261204_142634","run_batch_tag":"qwen_coder","run_batch_folder":"run_20261204_142634_qwen_coder","file_name":"alignment_curves_run_20261204_142634_qwen_coder.png","file_type":"png","modified_time":"2026-12-04T14:47:50.4166777+08:00","view_rel_path":"view\/Qwen2.5-Coder-3B-Instruct\/alignment_curves_run_20261204_142634_qwen_coder.png"},
+    {"model_name":"Qwen2.5-Coder-3B-Instruct","experiment_item":"manifold_pca3d","experiment_base":"manifold_pca3d","layer":"L34","run_batch_id":"run_20261204_142634","run_batch_tag":"qwen_coder","run_batch_folder":"run_20261204_142634_qwen_coder","file_name":"manifold_pca3d_L34_run_20261204_142634_qwen_coder.png","file_type":"png","modified_time":"2026-12-04T14:47:52.0978757+08:00","view_rel_path":"view\/Qwen2.5-Coder-3B-Instruct\/manifold_pca3d_L34_run_20261204_142634_qwen_coder.png"},
+    {"model_name":"Qwen2.5-Coder-3B-Instruct","experiment_item":"manifold_pca3d_debiased","experiment_base":"manifold_pca3d","layer":"L34","run_batch_id":"run_20261204_142634","run_batch_tag":"qwen_coder","run_batch_folder":"run_20261204_142634_qwen_coder","file_name":"manifold_pca3d_debiased_L34_run_20261204_142634_qwen_coder.png","file_type":"png","modified_time":"2026-12-04T14:47:52.5180143+08:00","view_rel_path":"view\/Qwen2.5-Coder-3B-Instruct\/manifold_pca3d_debiased_L34_run_20261204_142634_qwen_coder.png"},
+    {"model_name":"Qwen2.5-Coder-3B-Instruct","experiment_item":"manifold_umap3d","experiment_base":"manifold_umap3d","layer":"L34","run_batch_id":"run_20261204_142634","run_batch_tag":"qwen_coder","run_batch_folder":"run_20261204_142634_qwen_coder","file_name":"manifold_umap3d_L34_run_20261204_142634_qwen_coder.png","file_type":"png","modified_time":"2026-12-04T14:47:51.8981875+08:00","view_rel_path":"view\/Qwen2.5-Coder-3B-Instruct\/manifold_umap3d_L34_run_20261204_142634_qwen_coder.png"},
+    {"model_name":"Qwen2.5-Coder-3B-Instruct","experiment_item":"manifold_umap3d_debiased","experiment_base":"manifold_umap3d","layer":"L34","run_batch_id":"run_20261204_142634","run_batch_tag":"qwen_coder","run_batch_folder":"run_20261204_142634_qwen_coder","file_name":"manifold_umap3d_debiased_L34_run_20261204_142634_qwen_coder.png","file_type":"png","modified_time":"2026-12-04T14:47:51.6743297+08:00","view_rel_path":"view\/Qwen2.5-Coder-3B-Instruct\/manifold_umap3d_debiased_L34_run_20261204_142634_qwen_coder.png"},
+    {"model_name":"Qwen2.5-Coder-7B-Instruct","experiment_item":"alignment_curves","experiment_base":"alignment_curves","layer":"","run_batch_id":"run_20261204_142634","run_batch_tag":"qwen_coder","run_batch_folder":"run_20261204_142634_qwen_coder","file_name":"alignment_curves_run_20261204_142634_qwen_coder.png","file_type":"png","modified_time":"2026-12-04T14:47:44.7316184+08:00","view_rel_path":"view\/Qwen2.5-Coder-7B-Instruct\/alignment_curves_run_20261204_142634_qwen_coder.png"},
+    {"model_name":"Qwen2.5-Coder-7B-Instruct","experiment_item":"manifold_pca3d","experiment_base":"manifold_pca3d","layer":"L27","run_batch_id":"run_20261204_142634","run_batch_tag":"qwen_coder","run_batch_folder":"run_20261204_142634_qwen_coder","file_name":"manifold_pca3d_L27_run_20261204_142634_qwen_coder.png","file_type":"png","modified_time":"2026-12-04T14:47:44.4420476+08:00","view_rel_path":"view\/Qwen2.5-Coder-7B-Instruct\/manifold_pca3d_L27_run_20261204_142634_qwen_coder.png"},
+    {"model_name":"Qwen2.5-Coder-7B-Instruct","experiment_item":"manifold_pca3d_debiased","experiment_base":"manifold_pca3d","layer":"L26","run_batch_id":"run_20261204_142634","run_batch_tag":"qwen_coder","run_batch_folder":"run_20261204_142634_qwen_coder","file_name":"manifold_pca3d_debiased_L26_run_20261204_142634_qwen_coder.png","file_type":"png","modified_time":"2026-12-04T14:47:44.9736266+08:00","view_rel_path":"view\/Qwen2.5-Coder-7B-Instruct\/manifold_pca3d_debiased_L26_run_20261204_142634_qwen_coder.png"},
+    {"model_name":"Qwen2.5-Coder-7B-Instruct","experiment_item":"manifold_umap3d","experiment_base":"manifold_umap3d","layer":"L27","run_batch_id":"run_20261204_142634","run_batch_tag":"qwen_coder","run_batch_folder":"run_20261204_142634_qwen_coder","file_name":"manifold_umap3d_L27_run_20261204_142634_qwen_coder.png","file_type":"png","modified_time":"2026-12-04T14:47:46.5974493+08:00","view_rel_path":"view\/Qwen2.5-Coder-7B-Instruct\/manifold_umap3d_L27_run_20261204_142634_qwen_coder.png"},
+    {"model_name":"Qwen2.5-Coder-7B-Instruct","experiment_item":"manifold_umap3d_debiased","experiment_base":"manifold_umap3d","layer":"L26","run_batch_id":"run_20261204_142634","run_batch_tag":"qwen_coder","run_batch_folder":"run_20261204_142634_qwen_coder","file_name":"manifold_umap3d_debiased_L26_run_20261204_142634_qwen_coder.png","file_type":"png","modified_time":"2026-12-04T14:47:46.1912907+08:00","view_rel_path":"view\/Qwen2.5-Coder-7B-Instruct\/manifold_umap3d_debiased_L26_run_20261204_142634_qwen_coder.png"},
+    {"model_name":"Qwen3-1.7B","experiment_item":"alignment_curves","experiment_base":"alignment_curves","layer":"","run_batch_id":"run_20261203_212035","run_batch_tag":"qwen3_small","run_batch_folder":"run_20261203_212035_qwen3_small","file_name":"alignment_curves_run_20261203_212035_qwen3_small.png","file_type":"png","modified_time":"2026-12-03T21:42:02.6000767+08:00","view_rel_path":"view\/Qwen3-1.7B\/alignment_curves_run_20261203_212035_qwen3_small.png"},
+    {"model_name":"Qwen3-1.7B","experiment_item":"manifold_pca3d","experiment_base":"manifold_pca3d","layer":"L26","run_batch_id":"run_20261203_212035","run_batch_tag":"qwen3_small","run_batch_folder":"run_20261203_212035_qwen3_small","file_name":"manifold_pca3d_L26_run_20261203_212035_qwen3_small.png","file_type":"png","modified_time":"2026-12-03T21:42:03.2371212+08:00","view_rel_path":"view\/Qwen3-1.7B\/manifold_pca3d_L26_run_20261203_212035_qwen3_small.png"},
+    {"model_name":"Qwen3-1.7B","experiment_item":"manifold_pca3d_debiased","experiment_base":"manifold_pca3d","layer":"L6","run_batch_id":"run_20261203_212035","run_batch_tag":"qwen3_small","run_batch_folder":"run_20261203_212035_qwen3_small","file_name":"manifold_pca3d_debiased_L6_run_20261203_212035_qwen3_small.png","file_type":"png","modified_time":"2026-12-03T21:42:04.2547998+08:00","view_rel_path":"view\/Qwen3-1.7B\/manifold_pca3d_debiased_L6_run_20261203_212035_qwen3_small.png"},
+    {"model_name":"Qwen3-1.7B","experiment_item":"manifold_umap3d","experiment_base":"manifold_umap3d","layer":"L26","run_batch_id":"run_20261203_212035","run_batch_tag":"qwen3_small","run_batch_folder":"run_20261203_212035_qwen3_small","file_name":"manifold_umap3d_L26_run_20261203_212035_qwen3_small.png","file_type":"png","modified_time":"2026-12-03T21:42:05.2370082+08:00","view_rel_path":"view\/Qwen3-1.7B\/manifold_umap3d_L26_run_20261203_212035_qwen3_small.png"},
+    {"model_name":"Qwen3-1.7B","experiment_item":"manifold_umap3d_debiased","experiment_base":"manifold_umap3d","layer":"L6","run_batch_id":"run_20261203_212035","run_batch_tag":"qwen3_small","run_batch_folder":"run_20261203_212035_qwen3_small","file_name":"manifold_umap3d_debiased_L6_run_20261203_212035_qwen3_small.png","file_type":"png","modified_time":"2026-12-03T21:42:04.6187098+08:00","view_rel_path":"view\/Qwen3-1.7B\/manifold_umap3d_debiased_L6_run_20261203_212035_qwen3_small.png"},
+    {"model_name":"Qwen3-4B","experiment_item":"alignment_curves","experiment_base":"alignment_curves","layer":"","run_batch_id":"run_20261203_212035","run_batch_tag":"qwen3_small","run_batch_folder":"run_20261203_212035_qwen3_small","file_name":"alignment_curves_run_20261203_212035_qwen3_small.png","file_type":"png","modified_time":"2026-12-03T21:42:05.8832998+08:00","view_rel_path":"view\/Qwen3-4B\/alignment_curves_run_20261203_212035_qwen3_small.png"},
+    {"model_name":"Qwen3-4B","experiment_item":"manifold_pca3d","experiment_base":"manifold_pca3d","layer":"L10","run_batch_id":"run_20261203_212035","run_batch_tag":"qwen3_small","run_batch_folder":"run_20261203_212035_qwen3_small","file_name":"manifold_pca3d_L10_run_20261203_212035_qwen3_small.png","file_type":"png","modified_time":"2026-12-03T21:42:08.5953205+08:00","view_rel_path":"view\/Qwen3-4B\/manifold_pca3d_L10_run_20261203_212035_qwen3_small.png"},
+    {"model_name":"Qwen3-4B","experiment_item":"manifold_pca3d_debiased","experiment_base":"manifold_pca3d","layer":"L34","run_batch_id":"run_20261203_212035","run_batch_tag":"qwen3_small","run_batch_folder":"run_20261203_212035_qwen3_small","file_name":"manifold_pca3d_debiased_L34_run_20261203_212035_qwen3_small.png","file_type":"png","modified_time":"2026-12-03T21:42:08.313918+08:00","view_rel_path":"view\/Qwen3-4B\/manifold_pca3d_debiased_L34_run_20261203_212035_qwen3_small.png"},
+    {"model_name":"Qwen3-4B","experiment_item":"manifold_umap3d","experiment_base":"manifold_umap3d","layer":"L10","run_batch_id":"run_20261203_212035","run_batch_tag":"qwen3_small","run_batch_folder":"run_20261203_212035_qwen3_small","file_name":"manifold_umap3d_L10_run_20261203_212035_qwen3_small.png","file_type":"png","modified_time":"2026-12-03T21:42:07.8244597+08:00","view_rel_path":"view\/Qwen3-4B\/manifold_umap3d_L10_run_20261203_212035_qwen3_small.png"},
+    {"model_name":"Qwen3-4B","experiment_item":"manifold_umap3d_debiased","experiment_base":"manifold_umap3d","layer":"L34","run_batch_id":"run_20261203_212035","run_batch_tag":"qwen3_small","run_batch_folder":"run_20261203_212035_qwen3_small","file_name":"manifold_umap3d_debiased_L34_run_20261203_212035_qwen3_small.png","file_type":"png","modified_time":"2026-12-03T21:42:07.2383986+08:00","view_rel_path":"view\/Qwen3-4B\/manifold_umap3d_debiased_L34_run_20261203_212035_qwen3_small.png"},
+    {"model_name":"Qwen3-4B-Instruct-2507","experiment_item":"alignment_curves","experiment_base":"alignment_curves","layer":"","run_batch_id":"run_20261203_212035","run_batch_tag":"qwen3_small","run_batch_folder":"run_20261203_212035_qwen3_small","file_name":"alignment_curves_run_20261203_212035_qwen3_small.png","file_type":"png","modified_time":"2026-12-03T21:41:59.398632+08:00","view_rel_path":"view\/Qwen3-4B-Instruct-2507\/alignment_curves_run_20261203_212035_qwen3_small.png"},
+    {"model_name":"Qwen3-4B-Instruct-2507","experiment_item":"alignment_curves","experiment_base":"alignment_curves","layer":"","run_batch_id":"run_20261204_163136","run_batch_tag":"v2","run_batch_folder":"run_20261204_163136_v2","file_name":"alignment_curves_run_20261204_163136_v2.png","file_type":"png","modified_time":"2026-12-04T16:57:40.2022913+08:00","view_rel_path":"view\/Qwen3-4B-Instruct-2507\/alignment_curves_run_20261204_163136_v2.png"},
+    {"model_name":"Qwen3-4B-Instruct-2507","experiment_item":"alignment_heatmap","experiment_base":"alignment_heatmap","layer":"","run_batch_id":"run_20261204_163136","run_batch_tag":"v2","run_batch_folder":"run_20261204_163136_v2","file_name":"alignment_heatmap_run_20261204_163136_v2.png","file_type":"png","modified_time":"2026-12-04T16:57:43.4305667+08:00","view_rel_path":"view\/Qwen3-4B-Instruct-2507\/alignment_heatmap_run_20261204_163136_v2.png"},
+    {"model_name":"Qwen3-4B-Instruct-2507","experiment_item":"manifold_pca3d","experiment_base":"manifold_pca3d","layer":"L34","run_batch_id":"run_20261203_212035","run_batch_tag":"qwen3_small","run_batch_folder":"run_20261203_212035_qwen3_small","file_name":"manifold_pca3d_L34_run_20261203_212035_qwen3_small.png","file_type":"png","modified_time":"2026-12-03T21:42:01.033261+08:00","view_rel_path":"view\/Qwen3-4B-Instruct-2507\/manifold_pca3d_L34_run_20261203_212035_qwen3_small.png"},
+    {"model_name":"Qwen3-4B-Instruct-2507","experiment_item":"manifold_pca3d","experiment_base":"manifold_pca3d","layer":"L35","run_batch_id":"run_20261204_163136","run_batch_tag":"v2","run_batch_folder":"run_20261204_163136_v2","file_name":"manifold_pca3d_L35_run_20261204_163136_v2.png","file_type":"png","modified_time":"2026-12-04T16:57:40.7589571+08:00","view_rel_path":"view\/Qwen3-4B-Instruct-2507\/manifold_pca3d_L35_run_20261204_163136_v2.png"},
+    {"model_name":"Qwen3-4B-Instruct-2507","experiment_item":"manifold_pca3d_debiased","experiment_base":"manifold_pca3d","layer":"L35","run_batch_id":"run_20261203_212035","run_batch_tag":"qwen3_small","run_batch_folder":"run_20261203_212035_qwen3_small","file_name":"manifold_pca3d_debiased_L35_run_20261203_212035_qwen3_small.png","file_type":"png","modified_time":"2026-12-03T21:42:01.6840433+08:00","view_rel_path":"view\/Qwen3-4B-Instruct-2507\/manifold_pca3d_debiased_L35_run_20261203_212035_qwen3_small.png"},
+    {"model_name":"Qwen3-4B-Instruct-2507","experiment_item":"manifold_pca3d_debiased","experiment_base":"manifold_pca3d","layer":"L35","run_batch_id":"run_20261204_163136","run_batch_tag":"v2","run_batch_folder":"run_20261204_163136_v2","file_name":"manifold_pca3d_debiased_L35_run_20261204_163136_v2.png","file_type":"png","modified_time":"2026-12-04T16:57:43.8657373+08:00","view_rel_path":"view\/Qwen3-4B-Instruct-2507\/manifold_pca3d_debiased_L35_run_20261204_163136_v2.png"},
+    {"model_name":"Qwen3-4B-Instruct-2507","experiment_item":"manifold_umap3d","experiment_base":"manifold_umap3d","layer":"L34","run_batch_id":"run_20261203_212035","run_batch_tag":"qwen3_small","run_batch_folder":"run_20261203_212035_qwen3_small","file_name":"manifold_umap3d_L34_run_20261203_212035_qwen3_small.png","file_type":"png","modified_time":"2026-12-03T21:42:00.7443849+08:00","view_rel_path":"view\/Qwen3-4B-Instruct-2507\/manifold_umap3d_L34_run_20261203_212035_qwen3_small.png"},
+    {"model_name":"Qwen3-4B-Instruct-2507","experiment_item":"manifold_umap3d","experiment_base":"manifold_umap3d","layer":"L35","run_batch_id":"run_20261204_163136","run_batch_tag":"v2","run_batch_folder":"run_20261204_163136_v2","file_name":"manifold_umap3d_L35_run_20261204_163136_v2.png","file_type":"png","modified_time":"2026-12-04T16:57:42.7607419+08:00","view_rel_path":"view\/Qwen3-4B-Instruct-2507\/manifold_umap3d_L35_run_20261204_163136_v2.png"},
+    {"model_name":"Qwen3-4B-Instruct-2507","experiment_item":"manifold_umap3d_debiased","experiment_base":"manifold_umap3d","layer":"L35","run_batch_id":"run_20261203_212035","run_batch_tag":"qwen3_small","run_batch_folder":"run_20261203_212035_qwen3_small","file_name":"manifold_umap3d_debiased_L35_run_20261203_212035_qwen3_small.png","file_type":"png","modified_time":"2026-12-03T21:42:01.9394993+08:00","view_rel_path":"view\/Qwen3-4B-Instruct-2507\/manifold_umap3d_debiased_L35_run_20261203_212035_qwen3_small.png"},
+    {"model_name":"Qwen3-4B-Instruct-2507","experiment_item":"manifold_umap3d_debiased","experiment_base":"manifold_umap3d","layer":"L35","run_batch_id":"run_20261204_163136","run_batch_tag":"v2","run_batch_folder":"run_20261204_163136_v2","file_name":"manifold_umap3d_debiased_L35_run_20261204_163136_v2.png","file_type":"png","modified_time":"2026-12-04T16:57:44.2047363+08:00","view_rel_path":"view\/Qwen3-4B-Instruct-2507\/manifold_umap3d_debiased_L35_run_20261204_163136_v2.png"},
+    {"model_name":"gemma-3-12b-it","experiment_item":"alignment_curves","experiment_base":"alignment_curves","layer":"","run_batch_id":"run_20261203_220957","run_batch_tag":"gemma","run_batch_folder":"run_20261203_220957_gemma","file_name":"alignment_curves_run_20261203_220957_gemma.png","file_type":"png","modified_time":"2026-12-03T23:02:20.5552771+08:00","view_rel_path":"view\/gemma-3-12b-it\/alignment_curves_run_20261203_220957_gemma.png"},
+    {"model_name":"gemma-3-12b-it","experiment_item":"alignment_curves","experiment_base":"alignment_curves","layer":"","run_batch_id":"run_20261204_165030","run_batch_tag":"v2","run_batch_folder":"run_20261204_165030_v2","file_name":"alignment_curves_run_20261204_165030_v2.png","file_type":"png","modified_time":"2026-12-04T18:03:44.7711593+08:00","view_rel_path":"view\/gemma-3-12b-it\/alignment_curves_run_20261204_165030_v2.png"},
+    {"model_name":"gemma-3-12b-it","experiment_item":"alignment_heatmap","experiment_base":"alignment_heatmap","layer":"","run_batch_id":"run_20261204_165030","run_batch_tag":"v2","run_batch_folder":"run_20261204_165030_v2","file_name":"alignment_heatmap_run_20261204_165030_v2.png","file_type":"png","modified_time":"2026-12-04T18:03:48.3826778+08:00","view_rel_path":"view\/gemma-3-12b-it\/alignment_heatmap_run_20261204_165030_v2.png"},
+    {"model_name":"gemma-3-12b-it","experiment_item":"manifold_pca3d","experiment_base":"manifold_pca3d","layer":"L47","run_batch_id":"run_20261203_220957","run_batch_tag":"gemma","run_batch_folder":"run_20261203_220957_gemma","file_name":"manifold_pca3d_L47_run_20261203_220957_gemma.png","file_type":"png","modified_time":"2026-12-03T23:02:22.2267307+08:00","view_rel_path":"view\/gemma-3-12b-it\/manifold_pca3d_L47_run_20261203_220957_gemma.png"},
+    {"model_name":"gemma-3-12b-it","experiment_item":"manifold_pca3d","experiment_base":"manifold_pca3d","layer":"L46","run_batch_id":"run_20261204_165030","run_batch_tag":"v2","run_batch_folder":"run_20261204_165030_v2","file_name":"manifold_pca3d_L46_run_20261204_165030_v2.png","file_type":"png","modified_time":"2026-12-04T18:03:47.1835963+08:00","view_rel_path":"view\/gemma-3-12b-it\/manifold_pca3d_L46_run_20261204_165030_v2.png"},
+    {"model_name":"gemma-3-12b-it","experiment_item":"manifold_pca3d_debiased","experiment_base":"manifold_pca3d","layer":"L46","run_batch_id":"run_20261203_220957","run_batch_tag":"gemma","run_batch_folder":"run_20261203_220957_gemma","file_name":"manifold_pca3d_debiased_L46_run_20261203_220957_gemma.png","file_type":"png","modified_time":"2026-12-03T23:02:22.0108562+08:00","view_rel_path":"view\/gemma-3-12b-it\/manifold_pca3d_debiased_L46_run_20261203_220957_gemma.png"},
+    {"model_name":"gemma-3-12b-it","experiment_item":"manifold_pca3d_debiased","experiment_base":"manifold_pca3d","layer":"L46","run_batch_id":"run_20261204_165030","run_batch_tag":"v2","run_batch_folder":"run_20261204_165030_v2","file_name":"manifold_pca3d_debiased_L46_run_20261204_165030_v2.png","file_type":"png","modified_time":"2026-12-04T18:03:47.4361415+08:00","view_rel_path":"view\/gemma-3-12b-it\/manifold_pca3d_debiased_L46_run_20261204_165030_v2.png"},
+    {"model_name":"gemma-3-12b-it","experiment_item":"manifold_umap3d","experiment_base":"manifold_umap3d","layer":"L47","run_batch_id":"run_20261203_220957","run_batch_tag":"gemma","run_batch_folder":"run_20261203_220957_gemma","file_name":"manifold_umap3d_L47_run_20261203_220957_gemma.png","file_type":"png","modified_time":"2026-12-03T23:02:21.3967545+08:00","view_rel_path":"view\/gemma-3-12b-it\/manifold_umap3d_L47_run_20261203_220957_gemma.png"},
+    {"model_name":"gemma-3-12b-it","experiment_item":"manifold_umap3d","experiment_base":"manifold_umap3d","layer":"L46","run_batch_id":"run_20261204_165030","run_batch_tag":"v2","run_batch_folder":"run_20261204_165030_v2","file_name":"manifold_umap3d_L46_run_20261204_165030_v2.png","file_type":"png","modified_time":"2026-12-04T18:03:45.082401+08:00","view_rel_path":"view\/gemma-3-12b-it\/manifold_umap3d_L46_run_20261204_165030_v2.png"},
+    {"model_name":"gemma-3-12b-it","experiment_item":"manifold_umap3d_debiased","experiment_base":"manifold_umap3d","layer":"L46","run_batch_id":"run_20261203_220957","run_batch_tag":"gemma","run_batch_folder":"run_20261203_220957_gemma","file_name":"manifold_umap3d_debiased_L46_run_20261203_220957_gemma.png","file_type":"png","modified_time":"2026-12-03T23:02:22.9284834+08:00","view_rel_path":"view\/gemma-3-12b-it\/manifold_umap3d_debiased_L46_run_20261203_220957_gemma.png"},
+    {"model_name":"gemma-3-12b-it","experiment_item":"manifold_umap3d_debiased","experiment_base":"manifold_umap3d","layer":"L46","run_batch_id":"run_20261204_165030","run_batch_tag":"v2","run_batch_folder":"run_20261204_165030_v2","file_name":"manifold_umap3d_debiased_L46_run_20261204_165030_v2.png","file_type":"png","modified_time":"2026-12-04T18:03:47.8818776+08:00","view_rel_path":"view\/gemma-3-12b-it\/manifold_umap3d_debiased_L46_run_20261204_165030_v2.png"},
+    {"model_name":"gemma-3-12b-pt","experiment_item":"alignment_curves","experiment_base":"alignment_curves","layer":"","run_batch_id":"run_20261203_220957","run_batch_tag":"gemma","run_batch_folder":"run_20261203_220957_gemma","file_name":"alignment_curves_run_20261203_220957_gemma.png","file_type":"png","modified_time":"2026-12-03T23:02:29.3246037+08:00","view_rel_path":"view\/gemma-3-12b-pt\/alignment_curves_run_20261203_220957_gemma.png"},
+    {"model_name":"gemma-3-12b-pt","experiment_item":"manifold_pca3d","experiment_base":"manifold_pca3d","layer":"L45","run_batch_id":"run_20261203_220957","run_batch_tag":"gemma","run_batch_folder":"run_20261203_220957_gemma","file_name":"manifold_pca3d_L45_run_20261203_220957_gemma.png","file_type":"png","modified_time":"2026-12-03T23:02:29.5198306+08:00","view_rel_path":"view\/gemma-3-12b-pt\/manifold_pca3d_L45_run_20261203_220957_gemma.png"},
+    {"model_name":"gemma-3-12b-pt","experiment_item":"manifold_pca3d_debiased","experiment_base":"manifold_pca3d","layer":"L46","run_batch_id":"run_20261203_220957","run_batch_tag":"gemma","run_batch_folder":"run_20261203_220957_gemma","file_name":"manifold_pca3d_debiased_L46_run_20261203_220957_gemma.png","file_type":"png","modified_time":"2026-12-03T23:02:31.2465012+08:00","view_rel_path":"view\/gemma-3-12b-pt\/manifold_pca3d_debiased_L46_run_20261203_220957_gemma.png"},
+    {"model_name":"gemma-3-12b-pt","experiment_item":"manifold_umap3d","experiment_base":"manifold_umap3d","layer":"L45","run_batch_id":"run_20261203_220957","run_batch_tag":"gemma","run_batch_folder":"run_20261203_220957_gemma","file_name":"manifold_umap3d_L45_run_20261203_220957_gemma.png","file_type":"png","modified_time":"2026-12-03T23:02:31.0433609+08:00","view_rel_path":"view\/gemma-3-12b-pt\/manifold_umap3d_L45_run_20261203_220957_gemma.png"},
+    {"model_name":"gemma-3-12b-pt","experiment_item":"manifold_umap3d_debiased","experiment_base":"manifold_umap3d","layer":"L46","run_batch_id":"run_20261203_220957","run_batch_tag":"gemma","run_batch_folder":"run_20261203_220957_gemma","file_name":"manifold_umap3d_debiased_L46_run_20261203_220957_gemma.png","file_type":"png","modified_time":"2026-12-03T23:02:31.6621329+08:00","view_rel_path":"view\/gemma-3-12b-pt\/manifold_umap3d_debiased_L46_run_20261203_220957_gemma.png"},
+    {"model_name":"gemma-3-4b-it","experiment_item":"alignment_curves","experiment_base":"alignment_curves","layer":"","run_batch_id":"run_20261203_220957","run_batch_tag":"gemma","run_batch_folder":"run_20261203_220957_gemma","file_name":"alignment_curves_run_20261203_220957_gemma.png","file_type":"png","modified_time":"2026-12-03T23:02:32.1373518+08:00","view_rel_path":"view\/gemma-3-4b-it\/alignment_curves_run_20261203_220957_gemma.png"},
+    {"model_name":"gemma-3-4b-it","experiment_item":"manifold_pca3d","experiment_base":"manifold_pca3d","layer":"L31","run_batch_id":"run_20261203_220957","run_batch_tag":"gemma","run_batch_folder":"run_20261203_220957_gemma","file_name":"manifold_pca3d_L31_run_20261203_220957_gemma.png","file_type":"png","modified_time":"2026-12-03T23:02:32.5185625+08:00","view_rel_path":"view\/gemma-3-4b-it\/manifold_pca3d_L31_run_20261203_220957_gemma.png"},
+    {"model_name":"gemma-3-4b-it","experiment_item":"manifold_pca3d_debiased","experiment_base":"manifold_pca3d","layer":"L6","run_batch_id":"run_20261203_220957","run_batch_tag":"gemma","run_batch_folder":"run_20261203_220957_gemma","file_name":"manifold_pca3d_debiased_L6_run_20261203_220957_gemma.png","file_type":"png","modified_time":"2026-12-03T23:02:33.9766059+08:00","view_rel_path":"view\/gemma-3-4b-it\/manifold_pca3d_debiased_L6_run_20261203_220957_gemma.png"},
+    {"model_name":"gemma-3-4b-it","experiment_item":"manifold_umap3d","experiment_base":"manifold_umap3d","layer":"L31","run_batch_id":"run_20261203_220957","run_batch_tag":"gemma","run_batch_folder":"run_20261203_220957_gemma","file_name":"manifold_umap3d_L31_run_20261203_220957_gemma.png","file_type":"png","modified_time":"2026-12-03T23:02:33.6393067+08:00","view_rel_path":"view\/gemma-3-4b-it\/manifold_umap3d_L31_run_20261203_220957_gemma.png"},
+    {"model_name":"gemma-3-4b-it","experiment_item":"manifold_umap3d_debiased","experiment_base":"manifold_umap3d","layer":"L6","run_batch_id":"run_20261203_220957","run_batch_tag":"gemma","run_batch_folder":"run_20261203_220957_gemma","file_name":"manifold_umap3d_debiased_L6_run_20261203_220957_gemma.png","file_type":"png","modified_time":"2026-12-03T23:02:34.3012457+08:00","view_rel_path":"view\/gemma-3-4b-it\/manifold_umap3d_debiased_L6_run_20261203_220957_gemma.png"},
+    {"model_name":"gemma-3-4b-pt","experiment_item":"alignment_curves","experiment_base":"alignment_curves","layer":"","run_batch_id":"run_20261203_220957","run_batch_tag":"gemma","run_batch_folder":"run_20261203_220957_gemma","file_name":"alignment_curves_run_20261203_220957_gemma.png","file_type":"png","modified_time":"2026-12-03T23:02:26.2157391+08:00","view_rel_path":"view\/gemma-3-4b-pt\/alignment_curves_run_20261203_220957_gemma.png"},
+    {"model_name":"gemma-3-4b-pt","experiment_item":"manifold_pca3d","experiment_base":"manifold_pca3d","layer":"L31","run_batch_id":"run_20261203_220957","run_batch_tag":"gemma","run_batch_folder":"run_20261203_220957_gemma","file_name":"manifold_pca3d_L31_run_20261203_220957_gemma.png","file_type":"png","modified_time":"2026-12-03T23:02:26.4359745+08:00","view_rel_path":"view\/gemma-3-4b-pt\/manifold_pca3d_L31_run_20261203_220957_gemma.png"},
+    {"model_name":"gemma-3-4b-pt","experiment_item":"manifold_pca3d_debiased","experiment_base":"manifold_pca3d","layer":"L8","run_batch_id":"run_20261203_220957","run_batch_tag":"gemma","run_batch_folder":"run_20261203_220957_gemma","file_name":"manifold_pca3d_debiased_L8_run_20261203_220957_gemma.png","file_type":"png","modified_time":"2026-12-03T23:02:28.4368918+08:00","view_rel_path":"view\/gemma-3-4b-pt\/manifold_pca3d_debiased_L8_run_20261203_220957_gemma.png"},
+    {"model_name":"gemma-3-4b-pt","experiment_item":"manifold_umap3d","experiment_base":"manifold_umap3d","layer":"L31","run_batch_id":"run_20261203_220957","run_batch_tag":"gemma","run_batch_folder":"run_20261203_220957_gemma","file_name":"manifold_umap3d_L31_run_20261203_220957_gemma.png","file_type":"png","modified_time":"2026-12-03T23:02:27.8796528+08:00","view_rel_path":"view\/gemma-3-4b-pt\/manifold_umap3d_L31_run_20261203_220957_gemma.png"},
+    {"model_name":"gemma-3-4b-pt","experiment_item":"manifold_umap3d_debiased","experiment_base":"manifold_umap3d","layer":"L8","run_batch_id":"run_20261203_220957","run_batch_tag":"gemma","run_batch_folder":"run_20261203_220957_gemma","file_name":"manifold_umap3d_debiased_L8_run_20261203_220957_gemma.png","file_type":"png","modified_time":"2026-12-03T23:02:28.6495206+08:00","view_rel_path":"view\/gemma-3-4b-pt\/manifold_umap3d_debiased_L8_run_20261203_220957_gemma.png"}
+  ]</script>
+  <!-- EMBEDDED_METADATA_END -->
+
+  <script>
+    (() => {
+      const state = {
+        allRecords: [],
+        filteredRecords: [],
+        filters: {
+          model: "",
+          item: "",
+          batchId: "",
+          batchTag: "",
+          keyword: ""
+        },
+        cols: "auto",
+        lightboxIndex: -1
+      };
+
+      const el = {
+        filterModel: document.getElementById("filterModel"),
+        filterItem: document.getElementById("filterItem"),
+        filterBatchId: document.getElementById("filterBatchId"),
+        filterBatchTag: document.getElementById("filterBatchTag"),
+        filterKeyword: document.getElementById("filterKeyword"),
+        colsGroup: document.getElementById("colsGroup"),
+        resetBtn: document.getElementById("resetBtn"),
+        resultCount: document.getElementById("resultCount"),
+        dataSourceInfo: document.getElementById("dataSourceInfo"),
+        csvFileInput: document.getElementById("csvFileInput"),
+        gallery: document.getElementById("gallery"),
+        lightbox: document.getElementById("lightbox"),
+        lightboxImg: document.getElementById("lightboxImg"),
+        lightboxText: document.getElementById("lightboxText"),
+        prevBtn: document.getElementById("prevBtn"),
+        nextBtn: document.getElementById("nextBtn"),
+        closeLightboxBtn: document.getElementById("closeLightboxBtn")
+      };
+
+      function parseCsv(text) {
+        const rows = [];
+        let row = [];
+        let field = "";
+        let inQuotes = false;
+        const clean = text.replace(/^\uFEFF/, "");
+
+        for (let i = 0; i < clean.length; i++) {
+          const ch = clean[i];
+          if (inQuotes) {
+            if (ch === '"') {
+              if (clean[i + 1] === '"') {
+                field += '"';
+                i++;
+              } else {
+                inQuotes = false;
+              }
+            } else {
+              field += ch;
+            }
+          } else {
+            if (ch === '"') {
+              inQuotes = true;
+            } else if (ch === ",") {
+              row.push(field);
+              field = "";
+            } else if (ch === "\r" || ch === "\n") {
+              if (ch === "\r" && clean[i + 1] === "\n") {
+                i++;
+              }
+              row.push(field);
+              if (row.length > 1 || row[0] !== "") {
+                rows.push(row);
+              }
+              row = [];
+              field = "";
+            } else {
+              field += ch;
+            }
+          }
+        }
+        if (field !== "" || row.length > 0) {
+          row.push(field);
+          rows.push(row);
+        }
+        if (rows.length < 2) {
+          return [];
+        }
+
+        const headers = rows[0].map((h) => h.trim());
+        const records = [];
+        for (let r = 1; r < rows.length; r++) {
+          const vals = rows[r];
+          const obj = {};
+          for (let c = 0; c < headers.length; c++) {
+            obj[headers[c]] = vals[c] ?? "";
+          }
+          records.push(obj);
+        }
+        return records;
+      }
+
+      function normalizeRecords(rawRecords) {
+        return rawRecords
+          .filter((r) => (r.file_type || "").toLowerCase() === "png")
+          .map((r) => {
+            const viewRel = r.view_rel_path || "";
+            const imgSrc = viewRel.startsWith("view/")
+              ? viewRel.slice("view/".length)
+              : `${r.model_name}/${r.file_name}`;
+            return {
+              model_name: r.model_name || "",
+              experiment_item: r.experiment_item || "",
+              experiment_base: r.experiment_base || "",
+              layer: r.layer || "",
+              run_batch_id: r.run_batch_id || "",
+              run_batch_tag: r.run_batch_tag || "",
+              run_batch_folder: r.run_batch_folder || "",
+              file_name: r.file_name || "",
+              modified_time: r.modified_time || "",
+              imgSrc
+            };
+          });
+      }
+
+      function matchesFilters(record, omitKey = null) {
+        const f = state.filters;
+        if (omitKey !== "model" && f.model && record.model_name !== f.model) return false;
+        if (omitKey !== "item" && f.item && record.experiment_item !== f.item) return false;
+        if (omitKey !== "batchId" && f.batchId && record.run_batch_id !== f.batchId) return false;
+        if (omitKey !== "batchTag" && f.batchTag !== "") {
+          if (f.batchTag === "__EMPTY__") {
+            if (record.run_batch_tag !== "") return false;
+          } else if (record.run_batch_tag !== f.batchTag) {
+            return false;
+          }
+        }
+        if (f.keyword) {
+          const kw = f.keyword.toLowerCase();
+          const haystack = [
+            record.model_name,
+            record.experiment_item,
+            record.layer,
+            record.run_batch_id,
+            record.run_batch_tag,
+            record.file_name
+          ].join(" ").toLowerCase();
+          if (!haystack.includes(kw)) return false;
+        }
+        return true;
+      }
+
+      function populateSelect(selectEl, omitKey, getValue, formatLabel, currentValue) {
+        const allValues = new Set();
+        const countMap = new Map();
+
+        for (const r of state.allRecords) {
+          const val = getValue(r);
+          allValues.add(val);
+        }
+        for (const r of state.allRecords) {
+          if (matchesFilters(r, omitKey)) {
+            const val = getValue(r);
+            countMap.set(val, (countMap.get(val) || 0) + 1);
+          }
+        }
+
+        const totalMatching = Array.from(countMap.values()).reduce((a, b) => a + b, 0);
+        const sorted = Array.from(allValues).sort((a, b) => a.localeCompare(b));
+
+        selectEl.innerHTML = "";
+        const allOpt = document.createElement("option");
+        allOpt.value = "";
+        allOpt.textContent = `全部 (${totalMatching})`;
+        selectEl.appendChild(allOpt);
+
+        for (const val of sorted) {
+          const count = countMap.get(val) || 0;
+          const opt = document.createElement("option");
+          opt.value = val;
+          opt.textContent = `${formatLabel(val)} (${count})`;
+          if (count === 0 && val !== currentValue) {
+            opt.disabled = true;
+          }
+          selectEl.appendChild(opt);
+        }
+
+        selectEl.value = currentValue;
+      }
+
+      function renderControls() {
+        populateSelect(
+          el.filterModel,
+          "model",
+          (r) => r.model_name,
+          (v) => v,
+          state.filters.model
+        );
+        populateSelect(
+          el.filterItem,
+          "item",
+          (r) => r.experiment_item,
+          (v) => v,
+          state.filters.item
+        );
+        populateSelect(
+          el.filterBatchId,
+          "batchId",
+          (r) => r.run_batch_id,
+          (v) => v,
+          state.filters.batchId
+        );
+        populateSelect(
+          el.filterBatchTag,
+          "batchTag",
+          (r) => (r.run_batch_tag === "" ? "__EMPTY__" : r.run_batch_tag),
+          (v) => (v === "__EMPTY__" ? "(無 tag)" : v),
+          state.filters.batchTag
+        );
+      }
+
+      function renderGallery() {
+        state.filteredRecords = state.allRecords.filter((r) => matchesFilters(r));
+        renderControls();
+
+        el.resultCount.textContent = `${state.filteredRecords.length} / ${state.allRecords.length}`;
+        el.gallery.className = "gallery" + (state.cols === "auto" ? "" : ` cols-${state.cols}`);
+        el.gallery.innerHTML = "";
+
+        if (state.filteredRecords.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty";
+          empty.textContent = "目前沒有符合條件的圖片";
+          el.gallery.appendChild(empty);
+          return;
+        }
+
+        const frag = document.createDocumentFragment();
+        state.filteredRecords.forEach((record, idx) => {
+          const card = document.createElement("article");
+          card.className = "card";
+
+          const imgWrap = document.createElement("div");
+          imgWrap.className = "card-img-wrap";
+          imgWrap.addEventListener("click", () => openLightbox(idx));
+
+          const img = document.createElement("img");
+          img.loading = "lazy";
+          img.src = record.imgSrc;
+          img.alt = `${record.model_name} - ${record.file_name}`;
+          imgWrap.appendChild(img);
+
+          const meta = document.createElement("div");
+          meta.className = "card-meta";
+
+          const title = document.createElement("div");
+          title.className = "card-title";
+          title.textContent = `${record.model_name} · ${record.experiment_item}${record.layer ? ` (${record.layer})` : ""}`;
+
+          const sub = document.createElement("div");
+          sub.className = "card-sub";
+          const tagText = record.run_batch_tag ? `tag: ${record.run_batch_tag}` : "tag: -";
+          sub.textContent = `${record.run_batch_id} · ${tagText}`;
+
+          meta.appendChild(title);
+          meta.appendChild(sub);
+          card.appendChild(imgWrap);
+          card.appendChild(meta);
+          frag.appendChild(card);
+        });
+
+        el.gallery.appendChild(frag);
+      }
+
+      function openLightbox(index) {
+        if (index < 0 || index >= state.filteredRecords.length) return;
+        state.lightboxIndex = index;
+        const r = state.filteredRecords[index];
+        el.lightboxImg.src = r.imgSrc;
+        el.lightboxImg.alt = r.file_name;
+        el.lightboxText.innerHTML = `<strong>${escapeHtml(r.model_name)}</strong> · ${escapeHtml(r.experiment_item)}${r.layer ? ` (${escapeHtml(r.layer)})` : ""} · ${escapeHtml(r.run_batch_folder)} (${index + 1}/${state.filteredRecords.length})`;
+        el.prevBtn.disabled = index === 0;
+        el.nextBtn.disabled = index === state.filteredRecords.length - 1;
+        el.lightbox.classList.add("open");
+      }
+
+      function closeLightbox() {
+        el.lightbox.classList.remove("open");
+        state.lightboxIndex = -1;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function loadEmbeddedMetadata() {
+        const node = document.getElementById("embedded-metadata");
+        if (!node) return [];
+        try {
+          const parsed = JSON.parse(node.textContent || "[]");
+          return Array.isArray(parsed) ? parsed : [];
+        } catch {
+          return [];
+        }
+      }
+
+      async function initData() {
+        if (window.location.protocol !== "file:") {
+          try {
+            const resp = await fetch("view_metadata.csv", { cache: "no-store" });
+            if (resp.ok) {
+              const csvText = await resp.text();
+              state.allRecords = normalizeRecords(parseCsv(csvText));
+              el.dataSourceInfo.textContent = "資料來源：view_metadata.csv";
+              renderGallery();
+              return;
+            }
+          } catch {
+            // Fall back to embedded metadata
+          }
+        }
+
+        state.allRecords = normalizeRecords(loadEmbeddedMetadata());
+        el.dataSourceInfo.textContent = `資料來源：內嵌快照 (${state.allRecords.length} 張)`;
+        renderGallery();
+      }
+
+      el.filterModel.addEventListener("change", (e) => {
+        state.filters.model = e.target.value;
+        renderGallery();
+      });
+      el.filterItem.addEventListener("change", (e) => {
+        state.filters.item = e.target.value;
+        renderGallery();
+      });
+      el.filterBatchId.addEventListener("change", (e) => {
+        state.filters.batchId = e.target.value;
+        renderGallery();
+      });
+      el.filterBatchTag.addEventListener("change", (e) => {
+        state.filters.batchTag = e.target.value;
+        renderGallery();
+      });
+      el.filterKeyword.addEventListener("input", (e) => {
+        state.filters.keyword = e.target.value.trim();
+        renderGallery();
+      });
+
+      el.colsGroup.addEventListener("click", (e) => {
+        const btn = e.target.closest(".cols-btn");
+        if (!btn) return;
+        state.cols = btn.dataset.cols;
+        el.colsGroup.querySelectorAll(".cols-btn").forEach((b) => {
+          b.classList.toggle("active", b === btn);
+        });
+        el.gallery.className = "gallery" + (state.cols === "auto" ? "" : ` cols-${state.cols}`);
+      });
+
+      el.resetBtn.addEventListener("click", () => {
+        state.filters = { model: "", item: "", batchId: "", batchTag: "", keyword: "" };
+        el.filterKeyword.value = "";
+        renderGallery();
+      });
+
+      el.csvFileInput.addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          state.allRecords = normalizeRecords(parseCsv(String(reader.result || "")));
+          el.dataSourceInfo.textContent = `資料來源：${file.name} (${state.allRecords.length} 張)`;
+          renderGallery();
+        };
+        reader.readAsText(file, "UTF-8");
+      });
+
+      el.prevBtn.addEventListener("click", () => openLightbox(state.lightboxIndex - 1));
+      el.nextBtn.addEventListener("click", () => openLightbox(state.lightboxIndex + 1));
+      el.closeLightboxBtn.addEventListener("click", closeLightbox);
+      el.lightbox.addEventListener("click", (e) => {
+        if (e.target === el.lightbox) closeLightbox();
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (!el.lightbox.classList.contains("open")) return;
+        if (e.key === "Escape") closeLightbox();
+        if (e.key === "ArrowLeft") openLightbox(state.lightboxIndex - 1);
+        if (e.key === "ArrowRight") openLightbox(state.lightboxIndex + 1);
+      });
+
+      initData();
+    })();
+  </script>
+</body>
+</html>

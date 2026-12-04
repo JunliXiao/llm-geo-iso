@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Transformer Block Logo">
+  
+  <rect width="512" height="512" fill="#FFFFFF" />
+
+  
+  <rect x="108" y="108" width="296" height="296" rx="58" fill="none" stroke="#d4deeb" stroke-width="11" />
+
+  
+  <line x1="44" y1="256" x2="468" y2="256" stroke="#d4deeb" stroke-width="11" stroke-linecap="round" />
+
+  
+  <path d="M 108 238 C 146 89, 208 89, 246 238" fill="none" stroke="#3A9D96" stroke-width="17" stroke-linecap="round" />
+
+  
+  <path d="M 266 274 C 304 423, 366 423, 404 274" fill="none" stroke="#5F8AA8" stroke-width="17" stroke-linecap="round" />
+</svg>
