@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="sketch/residual.svg" width="96" alt="Residual Stream Emblem" />
+</p>
+
 # LLM Geometric Isomorphism (`llm-geo-iso`)
 
 探討大型語言模型（LLM）跨程式語言表徵幾何同構性（Python 3.13 vs. Java 8）與 Activation Steering 的實驗資料、分析產物與互動式簡報庫。

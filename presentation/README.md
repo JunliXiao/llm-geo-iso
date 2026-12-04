@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/residual.svg" width="96" alt="Residual Stream Emblem" />
+</p>
+
 # Presentation — 走進黑箱：從幾何同構檢驗 LLM 如何思考程式碼
 
 零建置（Zero-build）互動式技術簡報，採用純 HTML / CSS / Vanilla JS 與傳統 `<script>` 載入順序，可直接以 `file://` 開啟，也適合部署至 GitHub Pages 或任何靜態網頁伺服器。
