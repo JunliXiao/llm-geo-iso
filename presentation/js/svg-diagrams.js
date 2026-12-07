@@ -258,10 +258,10 @@
 
         <!-- Top-3 Bracket Indicator -->
         <path d="M 568 48 L 574 48 L 574 154 L 568 154" fill="none" stroke="#5F8AA8" stroke-width="1.6" />
-        <text x="572" y="170" text-anchor="end" font-size="9.8" font-weight="600" fill="#5F8AA8" class="mono">Top-3 命中區 (瞎猜 25%)</text>
+        <text x="572" y="170" text-anchor="end" font-size="9.8" font-weight="600" fill="#5F8AA8" class="mono">${l.top3Zone || 'Top-3 命中區 (瞎猜 25%)'}</text>
 
         <!-- Dots -->
-        <text x="412" y="188" text-anchor="middle" font-size="13" fill="#94A3B8" class="mono">⋮  （其餘題目 #4 – #11）</text>
+        <text x="412" y="188" text-anchor="middle" font-size="13" fill="#94A3B8" class="mono">${l.moreRanks || '⋮  （其餘題目 #4 – #11）'}</text>
 
         <!-- Rank 12 -->
         <rect x="284" y="204" width="256" height="30" rx="6" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" />
@@ -279,7 +279,8 @@
   }
 
   // 8. S11 H1 Cross-Model Debiased Top-1 Spectrum
-  function h1ModelBars() {
+  function h1ModelBars(labels) {
+    const l = labels || {};
     const rows = [
       { tier: 'T1', name: 'Mistral-24B-Base',     val: 100.0, color: '#3A9D96', note: '預訓練即滿分' },
       { tier: 'T1', name: 'Mistral-24B-Instruct', val: 100.0, color: '#3A9D96', note: '100%' },
@@ -309,7 +310,7 @@
 
     return `
       <svg viewBox="0 0 475 312" aria-label="7 Models Debiased Top-1 Accuracy">
-        <text x="12" y="22" font-size="11.5" font-weight="600" fill="#1E293B">去識別化（Debiased）跨語言 Top-1 檢索峰值</text>
+        <text x="12" y="22" font-size="11.5" font-weight="600" fill="#1E293B">${l.chartTitle || '去識別化（Debiased）跨語言 Top-1 檢索峰值'}</text>
         ${barsSvg}
         <line x1="${chanceX.toFixed(1)}" y1="34" x2="${chanceX.toFixed(1)}" y2="290" stroke="#94A3B8" stroke-width="1.4" stroke-dasharray="4 3" />
         <text x="${(chanceX + 4).toFixed(1)}" y="304" font-size="9.8" fill="#64748B" class="mono">Chance 8.3% (1/12)</text>
@@ -318,7 +319,8 @@
   }
 
   // 9. S12 12 Classic Algorithms Convergence Difficulty Ranking
-  function topicDifficultyBars() {
+  function topicDifficultyBars(labels) {
+    const l = labels || {};
     const items = [
       { rank: '#1',  name: 'json_ast_tokenizer',    val: 56.7, p2j: '51%', j2p: '62%', color: '#3A9D96' },
       { rank: '#2',  name: 'merkle_tree_verifier',  val: 49.0, p2j: '75%', j2p: '23%', color: '#3A9D96' },
@@ -348,7 +350,7 @@
 
     return `
       <svg viewBox="0 0 475 304" aria-label="Algorithm Convergence Ranking">
-        <text x="12" y="22" font-size="11.5" font-weight="600" fill="#1E293B">12 道演算法跨層平均雙向命中率（7,008 筆紀錄）</text>
+        <text x="12" y="22" font-size="11.5" font-weight="600" fill="#1E293B">${l.chartTitle || '12 道演算法跨層平均雙向命中率（7,008 筆紀錄）'}</text>
         ${rows}
       </svg>
     `;
@@ -375,10 +377,10 @@
         <circle cx="90" cy="226" r="4" fill="#1E293B" />
         <!-- Target vector -->
         <line x1="90" y1="226" x2="215" y2="206" stroke="#3A9D96" stroke-width="2.6" marker-end="url(#arr-teal)" />
-        <text x="222" y="208" font-size="10" font-weight="600" fill="#3A9D96" class="mono">目標概念 f₁</text>
+        <text x="222" y="208" font-size="10" font-weight="600" fill="#3A9D96" class="mono">${l.targetVec || '目標概念 f₁'}</text>
         <!-- Coupled neighbors -->
         <line x1="90" y1="226" x2="204" y2="232" stroke="#C24152" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arr-danger)" />
-        <text x="212" y="236" font-size="10" font-weight="600" fill="#C24152" class="mono">耦合副作用 f₂, f₃</text>
+        <text x="212" y="236" font-size="10" font-weight="600" fill="#C24152" class="mono">${l.coupledVec || '耦合副作用 f₂, f₃'}</text>
       </svg>
     `;
   }

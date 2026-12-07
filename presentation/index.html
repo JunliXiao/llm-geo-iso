@@ -2,9 +2,52 @@
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>走進黑箱：從幾何同構檢驗 LLM 如何思考程式碼</title>
+  <meta name="description" content="以 Python 3.13 與 Java 8 實證大型語言模型（LLM）殘差流中的跨程式語言幾何同構（CKA / 1-NN）與跨語言 Activation Steering 因果干預。" />
+  <meta name="keywords" content="LLM, Mechanistic Interpretability, Geometric Isomorphism, Residual Stream, Activation Steering, CKA, Superposition, Python, Java" />
+  <meta name="author" content="Junli Xiao" />
+  <link rel="canonical" href="https://junlixiao.github.io/llm-geo-iso/presentation/index.html" />
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://junlixiao.github.io/llm-geo-iso/presentation/index.html" />
+  <meta property="og:title" content="走進黑箱：從幾何同構檢驗 LLM 如何思考程式碼" />
+  <meta property="og:description" content="用 Python 與 Java 實證殘差流裡的結構對齊與因果干預：橫跨 5 大模型家族的幾何同構與 Activation Steering 實驗簡報。" />
+  <meta property="og:image" content="https://junlixiao.github.io/llm-geo-iso/presentation/assets/og-preview.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:site_name" content="LLM Geometric Isomorphism" />
+  <meta property="og:locale" content="zh_TW" />
+  <meta property="og:locale:alternate" content="en_US" />
+
+  <!-- Twitter / X Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:url" content="https://junlixiao.github.io/llm-geo-iso/presentation/index.html" />
+  <meta name="twitter:title" content="走進黑箱：從幾何同構檢驗 LLM 如何思考程式碼" />
+  <meta name="twitter:description" content="用 Python 與 Java 實證殘差流裡的結構對齊與因果干預：橫跨 5 大模型家族的幾何同構與 Activation Steering 實驗簡報。" />
+  <meta name="twitter:image" content="https://junlixiao.github.io/llm-geo-iso/presentation/assets/og-preview.png" />
+
   <link rel="icon" type="image/svg+xml" href="assets/residual.svg" />
+
+  <!-- Structured Data -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "PresentationDigitalDocument",
+    "name": "走進黑箱：從幾何同構檢驗 LLM 如何思考程式碼",
+    "alternateName": "Inside the Black Box: Concept Space in LLMs",
+    "description": "以 Python 3.13 與 Java 8 實證大型語言模型殘差流中的跨程式語言幾何同構與 Activation Steering 因果干預。",
+    "url": "https://junlixiao.github.io/llm-geo-iso/presentation/index.html",
+    "inLanguage": ["zh-TW", "en"],
+    "author": {
+      "@type": "Person",
+      "name": "Junli Xiao",
+      "url": "https://github.com/JunliXiao"
+    },
+    "isBasedOn": "https://github.com/JunliXiao/mech-interp-manifold"
+  }
+  </script>
 
   <!-- Optional web fonts (gracefully falls back to local CJK & monospace fonts offline) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -73,6 +116,7 @@
   <script src="data/corpus-data.js"></script>
   <script src="data/slides.js"></script>
   <script src="i18n/zh-TW.js"></script>
+  <script src="i18n/en.js"></script>
 
   <!-- Core Presentation Engine -->
   <script src="js/stage-canvas.js"></script>

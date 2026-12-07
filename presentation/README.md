@@ -17,9 +17,9 @@
 | 快捷鍵 | 功能 |
 | :--- | :--- |
 | `→` / `Space` / `PgDn`、`←` / `PgUp` | 下一步驟或換頁 ／ 上一步驟或換頁 |
-| `Home` / `End` | 跳至第 1 頁 ／ 末頁 |
-| `Ctrl + 0` | 切換「第 0 頁」純舞台待機模式（再按或按 `→` 進入首頁） |
-| `Ctrl + 1` / `2` / `3` | 快速跳至 Chapter 1 / 2 / 3 首頁 |
+| `Home` / `End`、`Shift + ←` / `→` | 跳至第 1 頁 ／ 末頁 |
+| `0` | 切換「第 0 頁」純舞台待機模式（再按或按 `→` 進入首頁） |
+| `1` / `2` / `3` | 快速跳至 Chapter 1 / 2 / 3 首頁 |
 | `P` | 暫停 ／ 恢復背景 Residual Stream 動畫 |
 | `T` | 於 H1 實證頁切換 3D 流形與逐層曲線分頁 |
 | `F` / `Esc` | 切換全螢幕 ／ 關閉彈出視窗與圖片放大檢視 |
@@ -32,5 +32,40 @@
 | `css/` | [`tokens.css`](css/tokens.css)（色彩與字型變數）、[`layout.css`](css/layout.css)（排版、Side Modal、RWD 樣式） |
 | `js/` | [`stage-canvas.js`](js/stage-canvas.js)（3D Residual Stream 舞台）、[`svg-diagrams.js`](js/svg-diagrams.js)（SVG 圖表）、[`renderer.js`](js/renderer.js)（頁面與語料檢視器渲染）、[`deck-app.js`](js/deck-app.js)（鍵盤／觸控與狀態管理） |
 | `data/` | [`slides.js`](data/slides.js)（20 頁結構）、[`code-samples.js`](data/code-samples.js)（Steering 對照樣本）、[`corpus-data.js`](data/corpus-data.js)（H1 / H2 語料庫） |
-| `i18n/` | [`zh-TW.js`](i18n/zh-TW.js)（繁體中文文案與介面字典，可擴充新語系） |
+| `i18n/` | [`zh-TW.js`](i18n/zh-TW.js)、[`en.js`](i18n/en.js)（繁體中文與英文文案及介面字典） |
 | `assets/` | `residual.svg`、`mistral_pca3d_debiased_L39.png`、`mistral_alignment_curves.png` |
+
+---
+
+## English — Inside the Black Box: Concept Space in LLMs
+
+Zero-build interactive slide deck built with HTML, CSS, Vanilla JS, and classic `<script>` loading. Open directly via `file://`, or deploy to GitHub Pages and static web servers.
+
+### Usage & Controls
+
+- **Local view**: Open [`index.html`](index.html) directly in a browser, or serve via any static server (e.g., `python -m http.server`).
+- **Mobile**: Responsive layout for narrow screens, horizontal swipe navigation, and `‹` / `›` touch controls in the bottom HUD.
+- **Interactive panels**: Click charts or SVGs to open the fullscreen lightbox; H1/H2 corpus slides support toggling `Parallel` / `Debiased` and stepping through topics.
+
+#### Keyboard Shortcuts (press `?` in the deck)
+
+| Shortcut | Action |
+| :--- | :--- |
+| `→` / `Space` / `PgDn`, `←` / `PgUp` | Advance step or slide / Step back or previous slide |
+| `Home` / `End`, `Shift + ←` / `→` | Jump to Slide 1 / final slide |
+| `0` | Toggle Slide 0 stage standby (press again or `→` to enter Slide 1) |
+| `1` / `2` / `3` | Jump to Chapter 1 / 2 / 3 |
+| `P` | Pause / resume background Residual Stream animation |
+| `T` | Toggle 3D manifold and layer-curve tabs on H1 results |
+| `F` / `Esc` | Toggle fullscreen / close modal or lightbox |
+
+### Directory Structure
+
+| Path | Description |
+| :--- | :--- |
+| [`index.html`](index.html) | Deck entry point (Stage Canvas, HUD, shortcut modal, lightbox) |
+| `css/` | [`tokens.css`](css/tokens.css) (theme tokens), [`layout.css`](css/layout.css) (layouts, side modal, responsive styles) |
+| `js/` | [`stage-canvas.js`](js/stage-canvas.js) (3D Residual Stream stage), [`svg-diagrams.js`](js/svg-diagrams.js) (SVG diagrams), [`renderer.js`](js/renderer.js) (slide & corpus renderer), [`deck-app.js`](js/deck-app.js) (navigation, touch, shortcuts, state) |
+| `data/` | [`slides.js`](data/slides.js) (20-slide schema), [`code-samples.js`](data/code-samples.js) (steering diffs), [`corpus-data.js`](data/corpus-data.js) (H1 / H2 corpora) |
+| `i18n/` | [`zh-TW.js`](i18n/zh-TW.js), [`en.js`](i18n/en.js) (Traditional Chinese and English copy dictionaries) |
+| `assets/` | `residual.svg`, `mistral_pca3d_debiased_L39.png`, `mistral_alignment_curves.png` |

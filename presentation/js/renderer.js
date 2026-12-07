@@ -134,10 +134,11 @@
     `;
   }
 
-  function renderCodeLines(lines) {
+  function renderCodeLines(lines, commentMap) {
     return lines
       .map((ln) => {
-        const text = escapeHtml(ln.text);
+        const raw = (ln.commentKey && commentMap && commentMap[ln.commentKey]) || ln.text;
+        const text = escapeHtml(raw);
         if (ln.type === 'add') return `<span class="hl-add">${text}</span>`;
         if (ln.type === 'err') return `<span class="hl-err">${text}</span>`;
         if (ln.type === 'muted') return `<span class="hl-muted">${text}</span>`;
@@ -376,7 +377,7 @@
           <div class="split-asym">
             <div style="display:flex;flex-direction:column;gap:0.85rem;">
               <div class="visual-panel" style="padding:0.9rem 1.1rem;">
-                ${D.h1ModelBars()}
+                ${D.h1ModelBars(copy.diagramLabels)}
               </div>
               <ul class="clean-list" style="gap:0.45rem;">${takeawaysHtml}</ul>
             </div>
@@ -425,14 +426,14 @@
                 <span>${copy.leftHeader}</span>
                 <span class="status-pill">${copy.leftBadge}</span>
               </div>
-              <pre class="code-block">${renderCodeLines(diff.baseline)}</pre>
+              <pre class="code-block">${renderCodeLines(diff.baseline, copy.codeComments)}</pre>
             </div>
             <div class="code-card steered">
               <div class="code-header">
                 <span>${copy.rightHeader}</span>
                 <span class="status-pill pass">${copy.rightBadge}</span>
               </div>
-              <pre class="code-block">${renderCodeLines(diff.steered)}</pre>
+              <pre class="code-block">${renderCodeLines(diff.steered, copy.codeComments)}</pre>
             </div>
           </div>
           ${copy.callout ? `<div class="callout-strip">${copy.callout}</div>` : ''}
@@ -457,7 +458,7 @@
                 <span>${copy.leftHeader}</span>
                 <span class="status-pill fail">${copy.leftBadge}</span>
               </div>
-              <pre class="code-block">${renderCodeLines(f1)}</pre>
+              <pre class="code-block">${renderCodeLines(f1, copy.codeComments)}</pre>
               <div style="padding:0.75rem 1rem;border-top:1px solid var(--border);">
                 <p style="font-size:0.86rem;">${copy.leftExplain}</p>
               </div>
@@ -468,7 +469,7 @@
                 <span>${copy.rightHeader}</span>
                 <span class="status-pill fail">${copy.rightBadge}</span>
               </div>
-              <pre class="code-block">${renderCodeLines(f2)}</pre>
+              <pre class="code-block">${renderCodeLines(f2, copy.codeComments)}</pre>
               <div style="padding:0.75rem 1rem;border-top:1px solid var(--border);">
                 <p style="font-size:0.86rem;">${copy.rightExplain}</p>
               </div>

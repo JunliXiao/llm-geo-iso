@@ -6,7 +6,7 @@
   window.DECK_I18N['zh-TW'] = {
     meta: {
       code: 'zh-TW',
-      label: '繁中',
+      label: 'EN',
       deckTitle: '走進黑箱：模型內部的概念空間'
     },
 
@@ -34,11 +34,11 @@
       items: [
         { keys: ['→', 'Space', 'PgDn'], desc: '下一步驟 ／ 下一頁（第 0 頁時進入首頁）' },
         { keys: ['←', 'PgUp'],          desc: '上一步驟 ／ 上一頁' },
-        { keys: ['Home', 'End'],        desc: '跳至首頁（第 1 頁） ／ 末頁' },
-        { keys: ['Ctrl + 0'],           desc: '切換「第 0 頁」純舞台待機模式（再按或按 → 回首頁）' },
-        { keys: ['Ctrl + 1'],           desc: '跳至 Chapter 1 首頁' },
-        { keys: ['Ctrl + 2'],           desc: '跳至 Chapter 2 首頁' },
-        { keys: ['Ctrl + 3'],           desc: '跳至 Chapter 3 首頁' },
+        { keys: ['Home', 'End', 'Shift + ← / →'], desc: '跳至首頁（第 1 頁） ／ 末頁' },
+        { keys: ['0'],                  desc: '切換「第 0 頁」純舞台待機模式（再按或按 → 回首頁）' },
+        { keys: ['1'],                  desc: '跳至 Chapter 1 首頁' },
+        { keys: ['2'],                  desc: '跳至 Chapter 2 首頁' },
+        { keys: ['3'],                  desc: '跳至 Chapter 3 首頁' },
         { keys: ['P'],                  desc: '暫停 ／ 恢復背景殘差流粒子動畫' },
         { keys: ['T'],                  desc: '切換 3D 流形與逐層曲線分頁（於 H1 實證頁）' },
         { keys: ['F'],                  desc: '切換全螢幕模式' },
@@ -263,6 +263,12 @@
         leftBadge: 'Imperative (for)',
         rightHeader: 'Mistral-24B @ L16 ｜ α = +0.4 (+Python Δv)',
         rightBadge: '✓ Javac + Unit Test',
+        codeComments: {
+          baselineHint: '// Neutral Prompt (無 Collectors import)',
+          steeredHint: '// 注入純 Python 提取向量 (+0.4 · Δv @ Layer 16)',
+          steeredVerify: '// ✓ javac 編譯通過 ｜ ✓ 執行期邊界單元測試通過',
+          steeredReverse: '// (Qwen2.5-Coder-14B @ L21 施加 -0.4 則反向推回 for 迴圈)'
+        },
         callout: '檢索最高層（末層 1.00）≠ 最佳干預層：大模型中層已定案，4B 小模型延至 0.90+ 深層。'
       },
 
@@ -274,7 +280,12 @@
         leftExplain: 'L15 注入向量竟在 Java 吐出 Python <code>unittest</code> 與 <code>#</code> 註解；深層 L43 解耦後恢復 100% 編譯。',
         rightHeader: '案例 B｜任務防禦與概念飽和溢出',
         rightBadge: 'α = +0.4 飽和',
-        rightExplain: '有狀態題於合理推力下自動拒絕轉化；強推飽和直接溢出 <code>functionalFunctional...</code>，反證向量純度。'
+        rightExplain: '有狀態題於合理推力下自動拒絕轉化；強推飽和直接溢出 <code>functionalFunctional...</code>，反證向量純度。',
+        codeComments: {
+          gemmaHeader: '// gemma-3-12b-it | L15 (深度 0.32) | α = +0.2',
+          satHeader: '// 有狀態早停題 running_max_drawdown | 強推 α = +0.4',
+          satFooter: '// α ≤ +0.2 時模型自動防禦維持 0 轉換；強推飽和直接溢出字面單字'
+        }
       },
 
       's15-tool-map': {

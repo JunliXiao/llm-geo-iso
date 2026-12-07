@@ -42,8 +42,37 @@
       3: Math.max(0, slides.findIndex((s) => s.chapterKey === 'ch3'))
     };
 
+    function detectInitialLocale() {
+      // 1. Explicit URL query parameter (?lang=en or ?lang=zh-TW / ?lang=zh)
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const param = (params.get('lang') || '').trim();
+        if (param) {
+          if (i18nMap[param]) return param;
+          const lower = param.toLowerCase();
+          if (lower.startsWith('zh') && i18nMap['zh-TW']) return 'zh-TW';
+          if (lower.startsWith('en') && i18nMap['en']) return 'en';
+        }
+      } catch (_) {}
+
+      // 2. Browser preferred language list
+      const langs = (navigator.languages && navigator.languages.length)
+        ? navigator.languages
+        : [navigator.language || ''];
+      for (const l of langs) {
+        const lower = String(l || '').toLowerCase();
+        if (!lower) continue;
+        if (lower.startsWith('zh') && i18nMap['zh-TW']) return 'zh-TW';
+        if (lower.startsWith('en') && i18nMap['en']) return 'en';
+      }
+
+      // 3. Fallback: English for other non-Chinese browsers, else first loaded dictionary
+      if (langs.some(Boolean) && i18nMap['en']) return 'en';
+      return locales[0];
+    }
+
     const state = {
-      locale: locales[0],
+      locale: detectInitialLocale(),
       zeroState: false,
       slideIndex: 0,
       stepIndex: 1,
@@ -504,32 +533,31 @@
         return;
       }
 
-      // 1. Ctrl + 0 / 1 / 2 / 3 Chapter & Zero-State Shortcuts
-      if (e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) {
-        if (e.code === 'Digit0' || e.code === 'Numpad0') {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      // 1. Single-key Chapter & Zero-State Shortcuts (0 / 1 / 2 / 3)
+      if (!e.shiftKey) {
+        if (e.key === '0') {
           e.preventDefault();
           toggleZeroState();
           return;
         }
-        if (e.code === 'Digit1' || e.code === 'Numpad1') {
+        if (e.key === '1') {
           e.preventDefault();
           jumpToSlide(chapterStartMap[1]);
           return;
         }
-        if (e.code === 'Digit2' || e.code === 'Numpad2') {
+        if (e.key === '2') {
           e.preventDefault();
           jumpToSlide(chapterStartMap[2]);
           return;
         }
-        if (e.code === 'Digit3' || e.code === 'Numpad3') {
+        if (e.key === '3') {
           e.preventDefault();
           jumpToSlide(chapterStartMap[3]);
           return;
         }
-        return;
       }
-
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
 
       // 2. '?' Shortcut Modal (Shift + /)
       if (e.key === '?' || (e.code === 'Slash' && e.shiftKey)) {
@@ -538,36 +566,47 @@
         return;
       }
 
-      // 3. Standard Navigation & Actions
-      switch (e.code) {
-        case 'Escape':
-          if (state.helpOpen) {
-            e.preventDefault();
-            closeHelp();
-          } else if (state.lightboxOpen) {
-            e.preventDefault();
-            closeLightbox();
-          }
-          break;
-        case 'ArrowRight':
-        case 'PageDown':
-        case 'Space':
+      // 3. Standard Navigation & Actions (match e.key for nav keys so Windows NumPad / Fn Home & End also work)
+      if (e.key === 'Escape') {
+        if (state.helpOpen) {
           e.preventDefault();
-          stepForward();
-          break;
-        case 'ArrowLeft':
-        case 'PageUp':
+          closeHelp();
+        } else if (state.lightboxOpen) {
           e.preventDefault();
-          stepBackward();
-          break;
-        case 'Home':
-          e.preventDefault();
-          jumpToSlide(0);
-          break;
-        case 'End':
-          e.preventDefault();
+          closeLightbox();
+        }
+        return;
+      }
+      if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.code === 'Space') {
+        e.preventDefault();
+        if (e.shiftKey && e.key === 'ArrowRight') {
           jumpToSlide(slides.length - 1);
-          break;
+        } else {
+          stepForward();
+        }
+        return;
+      }
+      if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        if (e.shiftKey && e.key === 'ArrowLeft') {
+          jumpToSlide(0);
+        } else {
+          stepBackward();
+        }
+        return;
+      }
+      if (e.key === 'Home') {
+        e.preventDefault();
+        jumpToSlide(0);
+        return;
+      }
+      if (e.key === 'End') {
+        e.preventDefault();
+        jumpToSlide(slides.length - 1);
+        return;
+      }
+
+      switch (e.code) {
         case 'KeyF':
           e.preventDefault();
           toggleFullscreen();
