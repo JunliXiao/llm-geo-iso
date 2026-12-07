@@ -8,6 +8,12 @@ docs/private/
 # uncomment below if data/ grows too large for git history:
 # data/
 
+# Jupyter / Python / Java runtime artifacts
+.ipynb_checkpoints/
+__pycache__/
+*.py[cod]
+*.class
+
 # OS / Editor artifacts
 .DS_Store
 Thumbs.db
