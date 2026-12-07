@@ -208,6 +208,24 @@
       overflow: auto;
     }
 
+    .table-pager {
+      padding: 7px 12px;
+      background: var(--surface-alt);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .table-pager-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
     table {
       width: 100%;
       border-collapse: collapse;
@@ -567,13 +585,21 @@
                 <th class="num">Score (code/raw)</th>
                 <th class="num">APIs</th>
                 <th class="num">Loops</th>
-                <th>編譯</th>
+                <th>編譯 / 測資</th>
                 <th class="num">Tokens</th>
                 <th>命中關鍵字</th>
               </tr>
             </thead>
             <tbody id="tableBody"></tbody>
           </table>
+        </div>
+        <div class="table-pager" id="tablePager" style="display:none;">
+          <span id="pagerInfo"></span>
+          <div class="table-pager-actions">
+            <button type="button" class="btn" id="prevPageBtn">上一頁</button>
+            <button type="button" class="btn" id="nextPageBtn">下一頁</button>
+            <button type="button" class="btn" id="toggleAllRowsBtn">顯示全部</button>
+          </div>
         </div>
       </section>
 
@@ -595,6 +621,9 @@
         compareBaseline: true,
         showPrompt: false,
         showRawOutput: false,
+        page: 1,
+        pageSize: 100,
+        showAllRows: false,
         filters: {
           model: "",
           axis: "",
@@ -627,6 +656,11 @@
         statAvgScore: document.getElementById("statAvgScore"),
         statAvgApis: document.getElementById("statAvgApis"),
         tableBody: document.getElementById("tableBody"),
+        tablePager: document.getElementById("tablePager"),
+        pagerInfo: document.getElementById("pagerInfo"),
+        prevPageBtn: document.getElementById("prevPageBtn"),
+        nextPageBtn: document.getElementById("nextPageBtn"),
+        toggleAllRowsBtn: document.getElementById("toggleAllRowsBtn"),
         inspectorPanel: document.getElementById("inspectorPanel")
       };
 
@@ -655,17 +689,27 @@
 
       function normalizeRecord(raw) {
         const kwEntries = [];
-        for (const [k, v] of Object.entries(raw)) {
-          if (k.startsWith("kw:") && Number(v) > 0) {
-            kwEntries.push([k.slice(3), Number(v)]);
+        if (raw.kw && typeof raw.kw === "object" && !Array.isArray(raw.kw)) {
+          for (const [k, v] of Object.entries(raw.kw)) {
+            if (Number(v) > 0) {
+              kwEntries.push([k, Number(v)]);
+            }
+          }
+        } else {
+          for (const [k, v] of Object.entries(raw)) {
+            if (k.startsWith("kw:") && Number(v) > 0) {
+              kwEntries.push([k.slice(3), Number(v)]);
+            }
           }
         }
+        const genText = raw.generated_text ?? "";
         return {
           model_name: raw.model_name || raw.model || "",
           axis_name: raw.axis_name || "",
           run_batch_id: raw.run_batch_id || raw.run_id || "",
           run_batch_tag: raw.run_batch_tag ?? "",
           run_batch_folder: raw.run_batch_folder || raw.run_id || "",
+          source_rel_path: raw.source_rel_path || "",
           target_layer_role: raw.target_layer_role ?? "",
           steer_layer: raw.steer_layer ?? "",
           num_layers: raw.num_layers ?? "",
@@ -679,12 +723,16 @@
             ? Number(raw.imperative_loop_count)
             : null,
           compilable: Boolean(raw.compilable),
+          tests_passed: raw.tests_passed !== undefined && raw.tests_passed !== null
+            ? Boolean(raw.tests_passed)
+            : null,
+          test_msg: raw.test_msg ?? "",
           has_class_artifact: Boolean(raw.has_class_artifact),
           generated_tokens: Number(raw.generated_tokens ?? 0),
           is_truncated: Boolean(raw.is_truncated),
           compile_message: raw.compile_message ?? "",
-          generated_text: raw.generated_text ?? "",
-          raw_generated_text: raw.raw_generated_text ?? "",
+          generated_text: genText,
+          raw_generated_text: raw.raw_generated_text ?? genText,
           kwEntries
         };
       }
@@ -820,22 +868,44 @@
 
       function renderTable() {
         el.tableBody.innerHTML = "";
-        if (state.filteredRecords.length === 0) {
+        const total = state.filteredRecords.length;
+        if (total === 0) {
           const tr = document.createElement("tr");
           tr.innerHTML = `<td colspan="10" class="empty">目前沒有符合條件的 Steering 結果</td>`;
           el.tableBody.appendChild(tr);
+          el.tablePager.style.display = "none";
           state.selectedKey = null;
           renderInspector();
           return;
         }
 
-        const hasSelected = state.filteredRecords.some((r) => recordKey(r) === state.selectedKey);
+        const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
+        if (state.page > totalPages) {
+          state.page = totalPages;
+        }
+        const startIdx = state.showAllRows ? 0 : (state.page - 1) * state.pageSize;
+        const endIdx = state.showAllRows ? total : Math.min(total, startIdx + state.pageSize);
+        const pageSlice = state.filteredRecords.slice(startIdx, endIdx);
+
+        if (total > state.pageSize) {
+          el.tablePager.style.display = "flex";
+          el.pagerInfo.textContent = state.showAllRows
+            ? `顯示全部 ${total} 筆`
+            : `顯示第 ${startIdx + 1}–${endIdx} 筆，共 ${total} 筆（第 ${state.page} / ${totalPages} 頁）`;
+          el.prevPageBtn.disabled = state.showAllRows || state.page <= 1;
+          el.nextPageBtn.disabled = state.showAllRows || state.page >= totalPages;
+          el.toggleAllRowsBtn.textContent = state.showAllRows ? `分頁 (${state.pageSize}/頁)` : `顯示全部 (${total})`;
+        } else {
+          el.tablePager.style.display = "none";
+        }
+
+        const hasSelected = pageSlice.some((r) => recordKey(r) === state.selectedKey);
         if (!hasSelected) {
-          state.selectedKey = recordKey(state.filteredRecords[0]);
+          state.selectedKey = recordKey(pageSlice[0]);
         }
 
         const frag = document.createDocumentFragment();
-        state.filteredRecords.forEach((r) => {
+        pageSlice.forEach((r) => {
           const key = recordKey(r);
           const tr = document.createElement("tr");
           if (key === state.selectedKey) {
@@ -856,6 +926,12 @@
             ? `<span class="badge badge-ok">OK</span>`
             : `<span class="badge badge-err">FAIL</span>`;
 
+          const testBadge = r.tests_passed === null
+            ? ""
+            : (r.tests_passed
+              ? ` <span class="badge badge-ok" title="單元測試通過">PASS</span>`
+              : ` <span class="badge badge-err" title="${escapeHtml(r.test_msg || "單元測試未通過")}">TEST</span>`);
+
           const truncTag = r.is_truncated ? ` <span class="badge badge-muted">截斷</span>` : "";
           const roleTag = r.target_layer_role ? `<div class="cell-sub">${escapeHtml(r.target_layer_role)}</div>` : "";
           const loopsText = r.imperative_loop_count !== null ? String(r.imperative_loop_count) : "-";
@@ -874,7 +950,7 @@
             <td class="num">${r.functional_score_code_only} / ${r.functional_score_raw}</td>
             <td class="num">${r.unique_functional_apis}</td>
             <td class="num">${loopsText}</td>
-            <td>${compileBadge}</td>
+            <td>${compileBadge}${testBadge}</td>
             <td class="num">${r.generated_tokens}${truncTag}</td>
             <td>${kwHtml}</td>
           `;
@@ -922,7 +998,7 @@
           ? `<button type="button" class="btn${state.showPrompt ? " active" : ""}" id="togglePromptBtn">原始 Prompt</button>`
           : "";
 
-        const hasRawText = Boolean(selected.raw_generated_text);
+        const hasRawText = Boolean(selected.raw_generated_text && selected.raw_generated_text !== selected.generated_text);
         const rawBtnHtml = hasRawText
           ? `<button type="button" class="btn${state.showRawOutput ? " active" : ""}" id="toggleRawBtn">未切斷原文</button>`
           : "";
@@ -939,6 +1015,9 @@
         const compileClass = selected.compilable ? "ok" : "err";
         const compileLabel = selected.compilable ? "編譯成功" : "編譯失敗";
         const compileDetail = selected.compile_message ? `：${selected.compile_message}` : "";
+        const testDetail = selected.tests_passed === null
+          ? ""
+          : `\n單元測試：${selected.tests_passed ? "通過 (PASS)" : `未通過 (${selected.test_msg || "FAIL"})`}`;
 
         const selectedText = (state.showRawOutput && hasRawText) ? selected.raw_generated_text : selected.generated_text;
         const baselineText = baseline
@@ -999,7 +1078,7 @@
             </div>
           </div>
           <div class="inspector-body">
-            <div class="compile-banner ${compileClass}">${escapeHtml(compileLabel + compileDetail)}</div>
+            <div class="compile-banner ${compileClass}">${escapeHtml(compileLabel + compileDetail + testDetail)}</div>
             ${promptSectionHtml}
             ${codeHtml}
           </div>
@@ -1029,6 +1108,7 @@
       }
 
       function renderAll() {
+        state.page = 1;
         state.filteredRecords = state.allRecords.filter((r) => matchesFilters(r));
         renderControls();
         renderSummary();
@@ -1057,6 +1137,22 @@
         state.filters = { model: "", axis: "", batchId: "", batchTag: "", prompt: "", layerRole: "", alpha: "", compilable: "", keyword: "" };
         el.filterKeyword.value = "";
         renderAll();
+      });
+
+      el.prevPageBtn.addEventListener("click", () => {
+        if (state.page > 1) {
+          state.page--;
+          renderTable();
+        }
+      });
+      el.nextPageBtn.addEventListener("click", () => {
+        state.page++;
+        renderTable();
+      });
+      el.toggleAllRowsBtn.addEventListener("click", () => {
+        state.showAllRows = !state.showAllRows;
+        state.page = 1;
+        renderTable();
       });
 
       el.jsonFileInput.addEventListener("change", (e) => {
@@ -1098,7 +1194,7 @@
       if (window.STEERING_DATA && Array.isArray(window.STEERING_DATA.records)) {
         loadRecords(window.STEERING_DATA.records, window.STEERING_DATA.prompts || {}, "steering_data.js");
       } else {
-        el.dataSourceInfo.textContent = "尚未偵測到 steering_data.js（請先執行 SyncSteeringStats.java）";
+        el.dataSourceInfo.textContent = "尚未偵測到 steering_data.js（請先執行 IndexSteeringStats.java）";
         renderAll();
       }
     })();
