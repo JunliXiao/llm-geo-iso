@@ -54,3 +54,7 @@ java tools/SyncSharedAssets.java
 java tools/slice-and-scan/IndexViewArtifacts.java
 java tools/slice-and-scan/IndexSteeringStats.java
 ```
+
+## Credits
+
+Regulus Technologies
