@@ -184,7 +184,7 @@
             symptomLabel: 'Symptom',
             symptom: 'Raw cosines cluster at 0.96+; Biased CKA on 12 samples inflates shallow layers in Llama and Qwen-Coder.',
             fixLabel: 'Fix',
-            fix: 'Apply per-layer mean-centering and zero-parameter cross-lingual Top-1 / Top-3 retrieval.',
+            fix: 'Apply per-layer mean-centering and parameter-free cross-lingual Top-1 / Top-3 retrieval.',
             outcomeLabel: 'Result',
             outcome: 'Restores Llama-3.1-8B (70.8%) and Qwen2.5-Coder-14B (91.7%).'
           },
@@ -203,7 +203,7 @@
 
       's10-1nn': {
         eyebrow: '02 · Metric Intuition',
-        title: 'Metric: Zero-Parameter 1-NN Cross-Lingual Retrieval',
+        title: 'Metric: Parameter-Free 1-NN Cross-Lingual Retrieval',
         bullets: [
           '<strong>Step 1 · Dot Product</strong>: Score <code>py[i]</code> against all 12 unit-normalized Java vectors',
           '<strong>Step 2 · Rank Match</strong>: Rank #1 match counts as <strong>Top-1</strong>; within top 3 counts as <strong>Top-3</strong>',
@@ -224,8 +224,8 @@
         title: 'H1 Results: Parallel Isomorphic Manifolds',
         takeaways: [
           '<strong>Pretraining suffices</strong>: Both <code>Mistral-24B</code> Base and Instruct reach <strong>100%</strong>',
-          '<strong>Small model parity</strong>: <code>Qwen3-4B</code> hits <strong>91.7%</strong> (Top-3 100%), matching 14B Coder',
-          '<strong>Fine-tuning drift</strong>: zh-TW tuned <code>TAIDE-12B</code> drops from 79.2% to <strong>29.2%</strong>'
+          '<strong>Small model parity</strong>: <code>Qwen3-4B-Instruct-2507</code> hits <strong>91.7%</strong> (Top-3 100%), matching 14B Coder',
+          '<strong>Fine-tuning drift</strong>: zh-TW tuned <code>TAIDE-12B</code> reaches only <strong>29.2%</strong>, vs. 79.2% for same-base <code>gemma-3-12b-it</code>'
         ],
         tabPca: '3D Manifold (L39)',
         tabCurves: 'Layer Curves (L0–L39)',
@@ -263,7 +263,7 @@
         eyebrow: '02 · H2 Cross-Lingual Steering',
         title: 'H2 Results: Python Vector Rewrites Java',
         kpis: [
-          { val: '95.7%', desc: 'Steered outputs pass runtime unit tests (45 / 47)' },
+          { val: '95.7%', desc: 'Of steered outputs that turned functional and compiled, 45 / 47 pass unit tests' },
           { val: '0.41–0.51', desc: 'Optimal mid-layer depth for 14B–24B models' },
           { val: 'Bidirectional', desc: 'Qwen2.5-Coder L21 shifts both to Stream and back to for' }
         ],

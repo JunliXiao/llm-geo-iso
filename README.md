@@ -14,8 +14,8 @@ Experiment data, analysis artifacts, and an interactive presentation exploring c
 
 ## Key Findings
 
-- **H1 · Cross-Lingual Geometric Isomorphism**: On zero-parameter 1-NN retrieval across 12 debiased Python 3.13 vs. Java 8 algorithms (chance `8.3%`), `Mistral-24B` Base and Instruct reach **100%**, `Qwen3-4B` and `Qwen2.5-Coder-14B` hit **91.7%**, while zh-TW tuned `TAIDE-12B` drops from `79.2%` to **29.2%**.
-- **H2 · Cross-Lingual Causal Steering**: Injecting a direction vector extracted solely from Python loop vs. functional pairs into Java prompts yields **95.7% (45 / 47)** pass rate on `javac` compilation and runtime unit tests, peaking at mid-layer depths **0.41–0.51** for 14B–24B models (bidirectional at `Qwen2.5-Coder-14B` L21).
+- **H1 · Cross-Lingual Geometric Isomorphism**: On parameter-free 1-NN retrieval across 12 debiased Python 3.13 vs. Java 8 algorithms (chance `8.3%`), `Mistral-24B` Base and Instruct reach **100%**, `Qwen3-4B-Instruct-2507` and `Qwen2.5-Coder-14B` hit **91.7%**, while zh-TW tuned `TAIDE-12B` reaches only **29.2%**, versus `79.2%` for `gemma-3-12b-it` built on the same base.
+- **H2 · Cross-Lingual Causal Steering**: A direction vector extracted solely from Python loop vs. functional pairs, injected into the Java residual stream on neutral Java prompts, induces `.stream()` rewrites; among positively steered samples that turned functional and compiled with `javac`, **95.7% (45 / 47)** also passed runtime unit tests. For 14B–24B models the effective injection depth falls in the mid layers (**0.41–0.51**), and `Qwen2.5-Coder-14B` at L21 can also steer back to `for` loops.
 
 ## Documentation
 
@@ -33,7 +33,7 @@ Experiment data, analysis artifacts, and an interactive presentation exploring c
 | [`presentation/`](presentation/README.md) | Zero-build interactive slide deck (supports direct `file://` access and static hosting) |
 | `corpus/` | H1 (`parallel/`, `debiased/`) and H2 (`steering/`) corpora; **Source of Truth in `mech-interp-manifold/corpus/`**, synced one-way via `tools/SyncSharedAssets.java` |
 | `docs/` | Detailed lab notes & data contract *(in Traditional Chinese)*; **Source of Truth in this repo** (`docs/private/` is git-ignored) |
-| `data/` | Synced raw experiment batch outputs (`run_*`, **Single Source of Truth**); supports contract `schema_version 1.0` (`manifest.json`) with legacy fallback |
+| `data/` | Raw experiment batch outputs, manually copied from `mech-interp-manifold/outputs/` (`run_*`, **Single Source of Truth**); supports contract `schema_version 1.0` (`manifest.json`) with legacy fallback |
 | `tools/` | Java 25 single-file tools: zero-copy indexers (`tools/slice-and-scan/Index*.java`) and cross-repo sync (`tools/SyncSharedAssets.java`) |
 | `view/` | Visual gallery viewer `viewer.html` and zero-copy index (`view_index.js`, `view_metadata.csv`) linking directly to `data/` images and interactive HTML plots |
 | `stats/` | H2 steering viewer `steering_viewer.html` and index / slimmed cache (`stats_metadata.csv`, `steering_data.js`) without duplicating raw files |

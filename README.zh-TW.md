@@ -14,8 +14,8 @@
 
 ## 核心實證發現（Key Findings）
 
-- **H1 · 跨語言幾何同構**：在 12 道去識別化（Debiased）Python 3.13 vs. Java 8 演算法的零參數 1-NN 檢索中（瞎猜基準 `8.3%`），`Mistral-24B` Base 與 Instruct 皆達 **100%**，`Qwen3-4B` 與 `Qwen2.5-Coder-14B` 達 **91.7%**；繁中微調模型 `TAIDE-12B` 則由原版 `79.2%` 退化至 **29.2%**。
-- **H2 · 跨語言因果干預**：僅從純 Python 迴圈／函數式對照樣本提取方向向量並注入 Java 殘差流，在中性 Java 題幹上達成 **95.7%（45 / 47）** 的 `javac` 編譯與執行期單元測試通過率，且 14B–24B 模型的黃金干預深度集中在 **0.41–0.51** 中層（`Qwen2.5-Coder-14B` @ L21 亦可雙向推回 `for` 迴圈）。
+- **H1 · 跨語言幾何同構**：在 12 道去識別化（Debiased）Python 3.13 vs. Java 8 演算法的無參數 1-NN 檢索中（瞎猜基準 `8.3%`），`Mistral-24B` Base 與 Instruct 皆達 **100%**，`Qwen3-4B-Instruct-2507` 與 `Qwen2.5-Coder-14B` 達 **91.7%**；繁中微調模型 `TAIDE-12B` 僅 **29.2%**，同底座的 `gemma-3-12b-it` 則為 `79.2%`。
+- **H2 · 跨語言因果干預**：僅從純 Python 迴圈／函數式對照樣本提取方向向量，在中性 Java 題幹上注入 Java 殘差流，可誘發 `.stream()` 改寫；在正向干預後轉為函數式寫法且通過 `javac` 編譯的樣本中，**95.7%（45 / 47）** 亦通過執行期單元測試。14B–24B 模型的黃金干預深度集中在 **0.41–0.51** 中層（`Qwen2.5-Coder-14B` @ L21 亦可雙向推回 `for` 迴圈）。
 
 ## 研究筆記與規格文件（`docs/`）
 
@@ -31,7 +31,7 @@
 | [`presentation/`](presentation/README.md) | 互動式技術簡報（支援 `file://` 直接開啟與靜態託管） |
 | `corpus/` | H1（`parallel/`、`debiased/`）與 H2（`steering/`）實驗語料；**Source of Truth 在 `mech-interp-manifold/corpus/`**，透過 `tools/SyncSharedAssets.java` 單向同步 |
 | `docs/` | 研究設計、方法論、實證發現與介面契約 [`OUTPUT_CONTRACT.md`](docs/OUTPUT_CONTRACT.md)（**Source of Truth 在本庫**；`docs/private/` 不納入版控） |
-| `data/` | 實驗批次原始輸出（`run_*`，**唯一資料來源 Single Source of Truth**）；支援契約 `schema_version 1.0`（`manifest.json`）並向下相容歷史無 manifest 批次 |
+| `data/` | 實驗批次原始輸出，由 `mech-interp-manifold/outputs/` 手動複製（`run_*`，**唯一資料來源 Single Source of Truth**）；支援契約 `schema_version 1.0`（`manifest.json`）並向下相容歷史無 manifest 批次 |
 | `tools/` | Java 25 單檔工具：索引建置器（`tools/slice-and-scan/Index*.java`）與雙 Repo 單向同步（`tools/SyncSharedAssets.java`） |
 | `view/` | 表徵對齊與流形圖庫檢視器 `viewer.html` 與零複製索引（`view_index.js`、`view_metadata.csv`，直讀 `data/` 原圖與互動 HTML） |
 | `stats/` | H2 Steering 檢視器 `steering_viewer.html` 與索引／瘦身快取（`stats_metadata.csv`、`steering_data.js`，不重複複製原始檔） |

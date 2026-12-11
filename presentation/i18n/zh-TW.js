@@ -184,7 +184,7 @@
             symptomLabel: '現象',
             symptom: '原始餘弦擠在 0.96+；12 題於高維算 Biased CKA 讓 Llama 與 Qwen-Coder 淺層虛高。',
             fixLabel: '修正',
-            fix: '逐層均值中心化（Mean-Centering）＋ 零參數跨語言 Top-1 / Top-3 檢索。',
+            fix: '逐層均值中心化（Mean-Centering）＋ 無參數跨語言 Top-1 / Top-3 檢索。',
             outcomeLabel: '結果',
             outcome: '平反 Llama-3.1-8B（70.8%）與 Qwen2.5-Coder-14B（91.7%）。'
           },
@@ -203,7 +203,7 @@
 
       's10-1nn': {
         eyebrow: '02 · Metric Intuition',
-        title: '量尺：零參數 1-NN 跨語言連連看',
+        title: '量尺：無參數 1-NN 跨語言連連看',
         bullets: [
           '<strong>Step 1 · 算內積</strong>：拿 <code>py[i]</code> 對全部 12 題 Java 單位向量算夾角內積',
           '<strong>Step 2 · 對答案</strong>：排第 1 名即同一題為 <strong>Top-1</strong>；前 3 名內為 <strong>Top-3</strong>',
@@ -222,8 +222,8 @@
         title: '實證 H1：平行同構流形',
         takeaways: [
           '<strong>預訓練即滿分</strong>：<code>Mistral-24B</code> Base 與 Instruct 皆達 <strong>100%</strong>',
-          '<strong>小模型越級</strong>：<code>Qwen3-4B</code> 達 <strong>91.7%</strong>（Top-3 100%），追平 14B Coder',
-          '<strong>領域微調漂移</strong>：繁中微調 <code>TAIDE-12B</code> 由原版 79.2% 退化至 <strong>29.2%</strong>'
+          '<strong>小模型越級</strong>：<code>Qwen3-4B-Instruct-2507</code> 達 <strong>91.7%</strong>（Top-3 100%），追平 14B Coder',
+          '<strong>領域微調漂移</strong>：繁中微調 <code>TAIDE-12B</code> 僅 <strong>29.2%</strong>，同底座 <code>gemma-3-12b-it</code> 為 79.2%'
         ],
         tabPca: '3D 流形快照 (L39)',
         tabCurves: '逐層對齊曲線 (L0–L39)',
@@ -255,7 +255,7 @@
         eyebrow: '02 · H2 Cross-Lingual Steering',
         title: '實證 H2：Python 向量無損改寫 Java',
         kpis: [
-          { val: '95.7%', desc: '正向轉化通過真實單元測試（45 / 47）' },
+          { val: '95.7%', desc: '轉為函數式且可編譯的正向樣本中，45 / 47 通過單元測試' },
           { val: '0.41–0.51', desc: '14B–24B 黃金干預深度在中層' },
           { val: '雙向 S 曲線', desc: 'Qwen2.5-Coder L21 正推 Stream、負推回 for' }
         ],
